@@ -1,0 +1,178 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <groupId>com.preply.msk</groupId>
+    <artifactId>custom-debezium-postgres-connector-plugin</artifactId>
+    <version>0.0.1-SNAPSHOT</version>
+
+    <properties>
+        <maven.compiler.source>11</maven.compiler.source>
+        <maven.compiler.target>11</maven.compiler.target>
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+        <debezium.version>3.0.8.Final</debezium.version>
+        <aws.sdk.version>2.18.8</aws.sdk.version>
+        <csid.secrets.provider.url>https://github.com/confluentinc/csid-secrets-providers/releases/download/1.0.37/confluentinc-csid-secrets-provider-aws-1.0.37.zip</csid.secrets.provider.url>
+        <csid.secrets.provider.zip>confluentinc-csid-secrets-provider-aws-1.0.37.zip</csid.secrets.provider.zip>
+        <csid.secrets.provider.dir>confluentinc-csid-secrets-provider-aws-1.0.37</csid.secrets.provider.dir>
+    </properties>
+
+    <dependencies>
+        <!-- Debezium PostgreSQL Connector -->
+        <dependency>
+            <groupId>io.debezium</groupId>
+            <artifactId>debezium-connector-postgres</artifactId>
+            <version>${debezium.version}</version>
+        </dependency>
+
+        <!-- Kafka Connect API -->
+        <dependency>
+            <groupId>org.apache.kafka</groupId>
+            <artifactId>connect-api</artifactId>
+            <version>3.4.0</version>
+        </dependency>
+
+        <!-- AWS SDK Core -->
+        <dependency>
+            <groupId>software.amazon.awssdk</groupId>
+            <artifactId>aws-sdk-java</artifactId>
+            <version>${aws.sdk.version}</version>
+        </dependency>
+
+        <!-- CloudEvents -->
+        <dependency>
+            <groupId>io.cloudevents</groupId>
+            <artifactId>cloudevents-core</artifactId>
+            <version>2.3.0</version>
+        </dependency>
+        <dependency>
+            <groupId>io.cloudevents</groupId>
+            <artifactId>cloudevents-json-jackson</artifactId>
+            <version>2.3.0</version>
+        </dependency>
+
+        <!-- Add this dependency for CloudEventsConverter -->
+        <dependency>
+            <groupId>io.debezium</groupId>
+            <artifactId>debezium-core</artifactId>
+            <version>${debezium.version}</version>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <plugins>
+            <!-- Download CSID Secrets Provider AWS ZIP -->
+            <plugin>
+                <groupId>com.googlecode.maven-download-plugin</groupId>
+                <artifactId>download-maven-plugin</artifactId>
+                <version>1.6.8</version>
+                <executions>
+                    <execution>
+                        <id>download-csid-secrets-provider</id>
+                        <phase>prepare-package</phase>
+                        <goals>
+                            <goal>wget</goal>
+                        </goals>
+                        <configuration>
+                            <url>${csid.secrets.provider.url}</url>
+                            <outputDirectory>${project.build.directory}</outputDirectory>
+                            <skipCache>true</skipCache>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+
+            <!-- Unzip CSID Secrets Provider AWS ZIP -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-antrun-plugin</artifactId>
+                <version>3.1.0</version>
+                <executions>
+                    <execution>
+                        <id>unzip-csid-secrets-provider</id>
+                        <phase>prepare-package</phase>
+                        <goals>
+                            <goal>run</goal>
+                        </goals>
+                        <configuration>
+                            <target>
+                                <!-- Create a temporary directory for the extracted content -->
+                                <mkdir dir="${project.build.directory}/temp-extract"/>
+
+                                <!-- Unzip to the temporary directory -->
+                                <unzip src="${project.build.directory}/${csid.secrets.provider.zip}"
+                                       dest="${project.build.directory}/temp-extract"/>
+
+                                <!-- Create the final directory -->
+                                <mkdir dir="${project.build.directory}/${csid.secrets.provider.dir}"/>
+
+                                <!-- Copy files from the first subdirectory to the target directory -->
+                                <copy todir="${project.build.directory}/${csid.secrets.provider.dir}">
+                                    <fileset dir="${project.build.directory}/temp-extract">
+                                        <!-- Get the first directory in the extracted content -->
+                                        <include name="**/*"/>
+                                    </fileset>
+                                    <!-- Strip only the top-level directory name -->
+                                    <mapper type="regexp" from="^[^/\\]+[/\\](.*)$" to="\1"/>
+                                </copy>
+
+                                <!-- Create plugin directory -->
+                                <mkdir dir="${project.basedir}/../plugin"/>
+                            </target>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+
+            <!-- Maven Shade Plugin for creating uber/fat JAR -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-shade-plugin</artifactId>
+                <version>3.4.1</version>
+                <executions>
+                    <execution>
+                        <phase>package</phase>
+                        <goals>
+                            <goal>shade</goal>
+                        </goals>
+                        <configuration>
+                            <createDependencyReducedPom>false</createDependencyReducedPom>
+                            <transformers>
+                                <transformer implementation="org.apache.maven.plugins.shade.resource.ManifestResourceTransformer">
+                                    <mainClass>com.preply.msk.debezium.postgres.connect.Main</mainClass>
+                                </transformer>
+                                <transformer implementation="org.apache.maven.plugins.shade.resource.ServicesResourceTransformer"/>
+                            </transformers>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+
+            <!-- Maven Assembly Plugin for creating ZIP archive -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-assembly-plugin</artifactId>
+                <version>3.4.2</version>
+                <executions>
+                    <execution>
+                        <id>make-assembly</id>
+                        <phase>package</phase>
+                        <goals>
+                            <goal>single</goal>
+                        </goals>
+                        <configuration>
+                            <finalName>${project.artifactId}-${project.version}</finalName>
+                            <appendAssemblyId>false</appendAssemblyId>
+                            <outputDirectory>${project.basedir}/../plugin</outputDirectory>
+                            <descriptors>
+                                <descriptor>src/assembly/assembly.xml</descriptor>
+                            </descriptors>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+        </plugins>
+    </build>
+</project>
