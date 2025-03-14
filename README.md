@@ -148,6 +148,22 @@ When neither `cloudwatch.metrics.include` nor `cloudwatch.metrics.exclude` is sp
    cloudwatch.metrics.include=MilliSecondsBehindSource
    ```
 
+7. If you're using the Secrets Manager integration, you also need to add the necessary Worker Configuration:
+
+   ```
+   offset.storage.topic = debezium_worker_offsets
+   offset.storage.replication.factor = -1
+
+   key.converter = org.apache.kafka.connect.storage.StringConverter
+   key.converter.schemas.enable = false
+   value.converter = org.apache.kafka.connect.json.JsonConverter
+   value.converter.schemas.enable = false
+
+   config.providers = secretsmanager
+   config.providers.secretsmanager.class=io.confluent.csid.config.provider.aws.SecretsManagerConfigProvider
+   config.providers.secretsmanager.param.aws.region = <Your AWS Region>
+   ```
+
 6. Complete the connector creation process by following the remaining steps in the wizard.
 
 You can also use IaC tools like Terraform or CloudFormation to automate the deployment of the connector with the custom plugin.
