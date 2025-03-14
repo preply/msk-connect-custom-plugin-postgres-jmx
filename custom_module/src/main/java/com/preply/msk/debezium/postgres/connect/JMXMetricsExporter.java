@@ -19,7 +19,7 @@ import static com.preply.msk.debezium.postgres.connect.Configuration.*;
 public class JMXMetricsExporter extends TimerTask{
 
 	private static final Logger LOGGER = LoggerFactory.getLogger(JMXMetricsExporter.class);
-	public final CloudWatchClient cwClient;
+	private final CloudWatchClient cwClient;
 
 	public JMXMetricsExporter() {
 		cwClient = CloudWatchClient.builder()
