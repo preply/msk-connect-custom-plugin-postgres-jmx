@@ -2,8 +2,6 @@ package com.preply.msk.debezium.postgres.connect;
 
 import org.slf4j.*;
 
-import com.preply.msk.debezium.postgres.connect.DebeziumPostgresMetricsConnector;
-
 import software.amazon.awssdk.regions.*;
 import software.amazon.awssdk.services.cloudwatch.*;
 import software.amazon.awssdk.services.cloudwatch.model.*;
@@ -21,6 +19,13 @@ import static com.preply.msk.debezium.postgres.connect.Configuration.*;
 public class JMXMetricsExporter extends TimerTask{
 
 	private static final Logger LOGGER = LoggerFactory.getLogger(JMXMetricsExporter.class);
+	public final CloudWatchClient cwClient;
+
+	public JMXMetricsExporter() {
+		cwClient = CloudWatchClient.builder()
+				.region(Region.of(DebeziumPostgresMetricsConnector.getCWRegion()))
+				.build();
+	}
 
 	@Override
 	public void run() {
@@ -28,11 +33,6 @@ public class JMXMetricsExporter extends TimerTask{
 	}
 
 	private void pushCWMetric(MBeanServerConnection mbsc, ObjectName connectorMBean, String dimensionTypeValue, Set<String> metricsSet) {
-		// TODO: get region from env variable
-		Region region = Region.of(DebeziumPostgresMetricsConnector.getCWRegion());
-		CloudWatchClient cw = CloudWatchClient.builder()
-				.region(region)
-				.build();
 		// Define the metrics to send
 		List<MetricDatum> metrics = new ArrayList<>();
 		Dimension dimension = Dimension.builder()
@@ -66,7 +66,7 @@ public class JMXMetricsExporter extends TimerTask{
 						.namespace(DebeziumPostgresMetricsConnector.getCWNameSpace())
 						.metricData(metrics).build();
 
-				cw.putMetricData(request);
+				cwClient.putMetricData(request);
 				LOGGER.info("Successfully pushed {} metrics to CloudWatch", dimensionTypeValue);
 			}else {
 				LOGGER.info("No CloudWatch metrics to push for  pushed {}", dimensionTypeValue);
@@ -79,8 +79,6 @@ public class JMXMetricsExporter extends TimerTask{
 			catch (Exception e) {
 			throw new RuntimeException(e);
 		}
-
-		cw.close();
 	}
 
 	private MetricDatum toMetricDatum(String metricName, String metricDescription , Object metricValue,Instant instant,Dimension dimension ,Dimension dimensionType){
