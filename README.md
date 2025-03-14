@@ -18,7 +18,7 @@ While MSK Connect provides a range of built-in connectors for popular data sourc
 
 ## Solution Architecture
 
-The custom connector monitors PostgreSQL databases and captures row-level changes by reading the PostgreSQL WAL logs, streaming them as change events to Kafka topics in Amazon MSK. The connector also exports JMX metrics to Amazon CloudWatch for monitoring. This custom plugin also has the [Confluent Secrets Provider for AWS](https://confluentinc.github.io/csid-secrets-providers/guides/plugins/aws_secrets/) as a dependency, which allows is to externalize sensitive information like database credentials in AWS Secrets Manager.
+The custom connector monitors PostgreSQL databases and captures row-level changes by reading the PostgreSQL WAL logs, streaming them as change events to Kafka topics in Amazon MSK. The connector also exports JMX metrics to Amazon CloudWatch for monitoring. This custom plugin also has the [Confluent Secrets Provider for AWS](https://confluentinc.github.io/csid-secrets-providers/guides/plugins/aws_secrets/) as a dependency, which allows you to externalize sensitive information like database credentials in AWS Secrets Manager.
 
 ![Custom Plugin Architecture](./docs/assets/custom-plugin-diagram.png)
 
