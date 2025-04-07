@@ -25,3 +25,5 @@ replay_pid*
 
 # Build artifacts
 custom_module/target/
+
+.idea
