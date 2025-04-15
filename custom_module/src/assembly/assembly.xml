@@ -42,7 +42,7 @@
     <dependencySets>
         <dependencySet>
             <outputDirectory>/</outputDirectory>
-            <useTransitiveDependencies>false</useTransitiveDependencies>
+            <useTransitiveDependencies>true</useTransitiveDependencies>
             <includes>
                 <include>io.debezium:debezium-core</include>
                 <include>io.debezium:debezium-connector-postgres</include>

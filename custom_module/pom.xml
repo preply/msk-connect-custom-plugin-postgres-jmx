@@ -6,7 +6,7 @@
 
     <groupId>com.preply.msk</groupId>
     <artifactId>custom-debezium-postgres-connector-plugin</artifactId>
-    <version>0.0.4-SNAPSHOT</version>
+    <version>0.0.5-SNAPSHOT</version>
 
     <properties>
         <maven.compiler.source>17</maven.compiler.source>
@@ -44,7 +44,6 @@
           <groupId>org.apache.kafka</groupId>
           <artifactId>connect-json</artifactId>
           <version>3.7.0</version>
-          <scope>provided</scope>
         </dependency>
 
         <dependency>
