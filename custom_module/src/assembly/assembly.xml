@@ -44,14 +44,9 @@
             <outputDirectory>/</outputDirectory>
             <useTransitiveDependencies>false</useTransitiveDependencies>
             <includes>
-                <include>io.debezium:debezium-api</include>
-                <include>io.cloudevents:cloudevents-json-jackson</include>
-                <include>io.cloudevents:cloudevents-core</include>
                 <include>io.debezium:debezium-core</include>
                 <include>io.debezium:debezium-connector-postgres</include>
-                <include>org.postgresql:postgresql</include>
                 <include>software.amazon.glue:schema-registry-kafkaconnect-converter</include>
-                <include>com.google.protobuf:protobuf-java</include>
             </includes>
             <unpack>false</unpack>
         </dependencySet>
@@ -62,14 +57,9 @@
             <useProjectArtifact>false</useProjectArtifact>
             <unpack>false</unpack>
             <excludes>
-                <exclude>io.debezium:debezium-api</exclude>
                 <exclude>io.debezium:debezium-core</exclude>
-                <exclude>io.cloudevents:cloudevents-json-jackson</exclude>
-                <exclude>io.cloudevents:cloudevents-core</exclude>
                 <exclude>io.debezium:debezium-connector-postgres</exclude>
-                <exclude>org.postgresql:postgresql</exclude>
                 <exclude>software.amazon.glue:schema-registry-kafkaconnect-converter</exclude>
-                <exclude>com.google.protobuf:protobuf-java</exclude>
             </excludes>
         </dependencySet>
     </dependencySets>
