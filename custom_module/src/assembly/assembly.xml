@@ -18,16 +18,14 @@
         <fileSet>
             <directory>${project.build.directory}/${csid.secrets.provider.dir}</directory>
             <outputDirectory>/</outputDirectory>
+            <!-- Allowlist: take only the CSID provider's own jars and docs. Every third-party jar the
+                 CSID zip bundles (AWS SDK, Jackson, Netty, Apache HTTP 4, ...) is skipped, so lib/ gets
+                 exactly one version of each, resolved by Maven from this project's dependencies. This
+                 does not depend on the version strings inside the CSID zip. -->
             <includes>
-                <include>**/*</include>
+                <include>doc/**</include>
+                <include>lib/csid-secrets-provider-*.jar</include>
             </includes>
-            <!-- The CSID zip bundles older AWS SDK, Jackson and Netty jars. Drop them so only one
-                 version of each ends up in lib/ (the newer ones resolved by this project). -->
-            <excludes>
-                <exclude>lib/*-2.30.11.jar</exclude>
-                <exclude>lib/jackson-*-2.18.2.jar</exclude>
-                <exclude>lib/netty-*-4.1.11*.Final.jar</exclude>
-            </excludes>
         </fileSet>
 
         <fileSet>
@@ -51,7 +49,6 @@
             <outputDirectory>/</outputDirectory>
             <useTransitiveDependencies>true</useTransitiveDependencies>
             <includes>
-                <include>io.debezium:debezium-core</include>
                 <include>io.debezium:debezium-connector-postgres</include>
                 <include>software.amazon.glue:schema-registry-kafkaconnect-converter</include>
             </includes>
@@ -64,9 +61,11 @@
             <useProjectArtifact>false</useProjectArtifact>
             <unpack>false</unpack>
             <excludes>
-                <exclude>io.debezium:debezium-core</exclude>
                 <exclude>io.debezium:debezium-connector-postgres</exclude>
                 <exclude>software.amazon.glue:schema-registry-kafkaconnect-converter</exclude>
+                <!-- Provided by the Kafka Connect worker; bundling them risks classpath clashes. -->
+                <exclude>org.apache.kafka:*</exclude>
+                <exclude>org.slf4j:slf4j-api</exclude>
             </excludes>
         </dependencySet>
     </dependencySets>

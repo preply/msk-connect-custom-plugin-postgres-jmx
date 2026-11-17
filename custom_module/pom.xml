@@ -14,7 +14,6 @@
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <debezium.version>3.7.1.Final</debezium.version>
         <aws.sdk.version>2.59.2</aws.sdk.version>
-        <jackson.version>2.17.2</jackson.version>
         <schema-registry-converter.version>2.0.2</schema-registry-converter.version>
         <csid.secrets.provider.url>https://github.com/confluentinc/csid-secrets-providers/releases/download/1.0.40/confluentinc-csid-secrets-provider-aws-1.0.40.zip</csid.secrets.provider.url>
         <csid.secrets.provider.zip>confluentinc-csid-secrets-provider-aws-1.0.40.zip</csid.secrets.provider.zip>
@@ -57,31 +56,6 @@
             <artifactId>sts</artifactId>
             <version>${aws.sdk.version}</version>
         </dependency>
-
-        <dependency>
-            <groupId>com.fasterxml.jackson.core</groupId>
-            <artifactId>jackson-core</artifactId>
-            <version>${jackson.version}</version>
-            <scope>provided</scope>
-        </dependency>
-        <dependency>
-            <groupId>com.fasterxml.jackson.core</groupId>
-            <artifactId>jackson-databind</artifactId>
-            <version>${jackson.version}</version>
-            <scope>provided</scope>
-        </dependency>
-        <dependency>
-            <groupId>com.fasterxml.jackson.core</groupId>
-            <artifactId>jackson-annotations</artifactId>
-            <version>${jackson.version}</version>
-            <scope>provided</scope>
-        </dependency>
-        <dependency>
-            <groupId>com.fasterxml.jackson.datatype</groupId>
-            <artifactId>jackson-datatype-jsr310</artifactId>
-            <version>${jackson.version}</version>
-            <scope>provided</scope>
-        </dependency>
     </dependencies>
 
     <build>
@@ -101,6 +75,7 @@
                         <configuration>
                             <url>${csid.secrets.provider.url}</url>
                             <outputDirectory>${project.build.directory}</outputDirectory>
+                            <sha256>e6243b847fcc1e00f4e06164bdf9c071206b9b82a5230ee7fe65b5a87413e031</sha256>
                             <skipCache>true</skipCache>
                         </configuration>
                     </execution>

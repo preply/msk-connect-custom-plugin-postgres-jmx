@@ -62,7 +62,7 @@ When neither `cloudwatch.metrics.include` nor `cloudwatch.metrics.exclude` is sp
 
 ### Prerequisites
 
-- Java 11 or later
+- Java 17 or later
 - Maven 3.6 or later
 - AWS account with appropriate permissions
 

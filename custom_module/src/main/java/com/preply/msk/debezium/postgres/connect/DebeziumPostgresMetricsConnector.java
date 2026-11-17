@@ -90,6 +90,10 @@ public class DebeziumPostgresMetricsConnector extends PostgresConnector{
 		cwRegion = props.get(CW_REGION_KEY) != null? String.valueOf(props.get(CW_REGION_KEY)) : null;
 		loadMetricsConfiguration(props);
 
+		if (cwRegion == null || cwRegion.isBlank()) {
+			throw new IllegalArgumentException("Missing required connector property '" + CW_REGION_KEY + "'");
+		}
+
 		LOGGER.info("Connect JMX Port -  {}  ::  Database Server Name - {} :: CW_NAMESPACE - {} :: CW_REGION - {}", connectJMXPort, databaseServerName, cwNameSpace, cwRegion);
 		try {
 			try{
