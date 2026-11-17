@@ -17,6 +17,8 @@
         <schema-registry-converter.version>2.0.2</schema-registry-converter.version>
         <csid.secrets.provider.url>https://github.com/confluentinc/csid-secrets-providers/releases/download/1.0.40/confluentinc-csid-secrets-provider-aws-1.0.40.zip</csid.secrets.provider.url>
         <csid.secrets.provider.zip>confluentinc-csid-secrets-provider-aws-1.0.40.zip</csid.secrets.provider.zip>
+        <junit.version>5.10.2</junit.version>
+        <surefire.version>3.2.5</surefire.version>
         <csid.secrets.provider.dir>confluentinc-csid-secrets-provider-aws-1.0.40</csid.secrets.provider.dir>
     </properties>
 
@@ -56,10 +58,24 @@
             <artifactId>sts</artifactId>
             <version>${aws.sdk.version}</version>
         </dependency>
+
+        <dependency>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter</artifactId>
+            <version>${junit.version}</version>
+            <scope>test</scope>
+        </dependency>
     </dependencies>
 
     <build>
         <plugins>
+            <!-- Unit and integration tests (JUnit 5) -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <version>${surefire.version}</version>
+            </plugin>
+
             <!-- Download CSID Secrets Provider AWS ZIP -->
             <plugin>
                 <groupId>com.googlecode.maven-download-plugin</groupId>

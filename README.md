@@ -88,6 +88,65 @@ When neither `cloudwatch.metrics.include` nor `cloudwatch.metrics.exclude` is sp
 
 3. The resulting ZIP file (`plugin/custom-debezium-postgres-connector-plugin-0.0.1-SNAPSHOT.zip`) can be used as a custom plugin in MSK Connect.
 
+## Testing
+
+The local test environment runs everything in Docker, so you don't need a local JDK or Maven. It consists of:
+
+- `docker-compose.yml`: a PostgreSQL 18 container (`wal_level=logical`, so Debezium's `pgoutput` plugin works) and a Maven 3.9 / Java 17 container used to build and test.
+- `Makefile`: wraps the Compose commands.
+
+### Requirements
+
+- Docker with Docker Compose v2 (`docker compose version`)
+- `make`
+
+### Commands
+
+| Command | What it does |
+|---------|--------------|
+| `make up` | Starts PostgreSQL and waits until it is healthy |
+| `make test` | Starts PostgreSQL, runs the unit and integration tests, and prints the results |
+| `make build` | Runs `mvn clean package` in the container and writes the plugin ZIP to `plugin/` |
+| `make down` | Stops the containers |
+| `make clean` | Stops the containers, deletes the PostgreSQL volume and `custom_module/target/` |
+| `make logs` | Tails the PostgreSQL logs |
+
+### Running the tests
+
+```
+make test
+```
+
+The output ends with a Maven summary such as:
+
+```
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS
+```
+
+Exit status is non-zero when any test fails, so `make test` can be used in CI.
+
+The suite contains:
+
+- `DebeziumPostgresMetricsConnectorTest`: checks that the connector rejects a configuration without `cloudwatch.region`. This check runs before any JMX server or scheduler is started.
+- `PostgresReplicationConfigTest`: connects to the container and checks that `wal_level` is `logical`, the server is PostgreSQL 14 or newer, and a logical replication slot can be created and dropped. These tests are skipped when `PG_URL` is not set, so a plain `mvn test` outside Docker still passes.
+
+### Configuration
+
+- **Host port:** PostgreSQL is published on host port `55432` by default. Set `PG_PORT` to change it, for example `PG_PORT=5433 make test`. The default is not 5432 so it doesn't clash with a PostgreSQL instance already running on your machine.
+- **PostgreSQL version:** set `PG_VERSION` (default `18`). Debezium 3.7 supports 14 through 18, so you can check the connector against other supported versions:
+
+  ```
+  PG_VERSION=14 make clean test
+  ```
+
+- **Credentials:** the container uses `postgres` / `postgres` and database `connector_test`. These are for local use only.
+
+### Troubleshooting
+
+- `Bind for 0.0.0.0:55432 failed: port is already allocated`: another process uses the port. Run `PG_PORT=<free port> make test`.
+- `make test` fails with a PostgreSQL startup error after you change `PG_VERSION`: the data volume was created by a different major version. Run `make clean` and then `make test`.
+
 ## Deploying the Custom Plugin
 
 1. Upload the ZIP file to an S3 bucket:

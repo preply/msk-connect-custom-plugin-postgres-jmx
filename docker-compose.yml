@@ -1,0 +1,51 @@
+# Local test environment for the custom Debezium PostgreSQL connector.
+#
+# Usage: see the "Testing" section of README.md, or run `make test`.
+#
+# PG_VERSION selects the PostgreSQL image (Debezium 3.7 supports 14-18).
+
+services:
+  postgres:
+    image: postgres:${PG_VERSION:-18}
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: connector_test
+    # Debezium's pgoutput plugin needs logical decoding and replication slots.
+    command:
+      - postgres
+      - -c
+      - wal_level=logical
+      - -c
+      - max_replication_slots=10
+      - -c
+      - max_wal_senders=10
+    ports:
+      - "${PG_PORT:-55432}:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d connector_test"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+    volumes:
+      - pgdata:/var/lib/postgresql
+
+  maven:
+    image: maven:3.9.9-eclipse-temurin-17
+    profiles: ["tools"]
+    working_dir: /src/custom_module
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      PG_URL: jdbc:postgresql://postgres:5432/connector_test
+      PG_USER: postgres
+      PG_PASSWORD: postgres
+    volumes:
+      # Whole repo is mounted because the package phase writes ../plugin.
+      - ./:/src
+      - m2-cache:/root/.m2
+
+volumes:
+  pgdata:
+  m2-cache:
