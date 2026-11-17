@@ -21,6 +21,13 @@
             <includes>
                 <include>**/*</include>
             </includes>
+            <!-- The CSID zip bundles older AWS SDK, Jackson and Netty jars. Drop them so only one
+                 version of each ends up in lib/ (the newer ones resolved by this project). -->
+            <excludes>
+                <exclude>lib/*-2.30.11.jar</exclude>
+                <exclude>lib/jackson-*-2.18.2.jar</exclude>
+                <exclude>lib/netty-*-4.1.11*.Final.jar</exclude>
+            </excludes>
         </fileSet>
 
         <fileSet>

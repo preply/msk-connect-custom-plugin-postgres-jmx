@@ -6,7 +6,7 @@ This project provides a custom Debezium PostgreSQL connector plugin for Amazon M
 
 This is basically a carbon copy of the [Debezium MySQL connector](https://github.com/aws-samples/msk-connect-custom-plugin-jmx/tree/2.7) from AWS, but adapted to work with PostgreSQL.
 
-It is based on the current latest stable version of Debezium PostgreSQL connector (3.0.8.Final), which supports PostgreSQL 12 and later. See [the official release page](https://debezium.io/releases/3.0/) for more information.
+It is based on the Debezium PostgreSQL connector 3.7.1.Final, which supports PostgreSQL 14 through 18. See [the official release page](https://debezium.io/releases/3.7/) for more information.
 
 ## Use Case
 
@@ -22,7 +22,7 @@ The custom connector monitors PostgreSQL databases and captures row-level change
 
 ![Custom Plugin Architecture](./docs/assets/custom-plugin-diagram.png)
 
-The Debezium PostgreSQL connector [provides two types of metrics](https://debezium.io/documentation/reference/3.0/connectors/postgresql.html#postgresql-monitoring):
+The Debezium PostgreSQL connector [provides two types of metrics](https://debezium.io/documentation/reference/3.7/connectors/postgresql.html#postgresql-monitoring):
 
 1. **Snapshot metrics** - Information about connector operation while performing a snapshot
 2. **Streaming metrics** - Information about connector operation when capturing changes and streaming events
@@ -31,7 +31,7 @@ This custom plugin exports these metrics to CloudWatch, allowing you to monitor 
 
 ## Implementation Details
 
-This project is built on top of debezium-connector-postgres-3.0.8.Final and includes:
+This project is built on top of debezium-connector-postgres-3.7.1.Final and includes:
 
 1. A custom module that integrates with the Debezium PostgreSQL connector
 and is intended to be used with Amazon MSK Connect.
@@ -181,7 +181,7 @@ Once your connector is running, you can view the exported metrics in Amazon Clou
 
 ## Available Metrics
 
-More information on the Debezium PostgreSQL Connector metrics is available in [the official documentation](https://debezium.io/documentation/reference/3.0/connectors/postgresql.html#postgresql-monitoring). The connector exports the following metrics:
+More information on the Debezium PostgreSQL Connector metrics is available in [the official documentation](https://debezium.io/documentation/reference/3.7/connectors/postgresql.html#postgresql-monitoring). The connector exports the following metrics:
 
 ### Streaming Metrics
 

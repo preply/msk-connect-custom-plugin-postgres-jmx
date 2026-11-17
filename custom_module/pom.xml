@@ -12,13 +12,13 @@
         <maven.compiler.source>17</maven.compiler.source>
         <maven.compiler.target>17</maven.compiler.target>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-        <debezium.version>3.0.8.Final</debezium.version>
-        <aws.sdk.version>2.26.16</aws.sdk.version>
+        <debezium.version>3.7.1.Final</debezium.version>
+        <aws.sdk.version>2.59.2</aws.sdk.version>
         <jackson.version>2.17.2</jackson.version>
-        <schema-registry-converter.version>1.1.23</schema-registry-converter.version>
-        <csid.secrets.provider.url>https://github.com/confluentinc/csid-secrets-providers/releases/download/1.0.37/confluentinc-csid-secrets-provider-aws-1.0.37.zip</csid.secrets.provider.url>
-        <csid.secrets.provider.zip>confluentinc-csid-secrets-provider-aws-1.0.37.zip</csid.secrets.provider.zip>
-        <csid.secrets.provider.dir>confluentinc-csid-secrets-provider-aws-1.0.37</csid.secrets.provider.dir>
+        <schema-registry-converter.version>2.0.2</schema-registry-converter.version>
+        <csid.secrets.provider.url>https://github.com/confluentinc/csid-secrets-providers/releases/download/1.0.40/confluentinc-csid-secrets-provider-aws-1.0.40.zip</csid.secrets.provider.url>
+        <csid.secrets.provider.zip>confluentinc-csid-secrets-provider-aws-1.0.40.zip</csid.secrets.provider.zip>
+        <csid.secrets.provider.dir>confluentinc-csid-secrets-provider-aws-1.0.40</csid.secrets.provider.dir>
     </properties>
 
     <dependencies>
@@ -90,7 +90,7 @@
             <plugin>
                 <groupId>com.googlecode.maven-download-plugin</groupId>
                 <artifactId>download-maven-plugin</artifactId>
-                <version>1.6.8</version>
+                <version>1.13.0</version>
                 <executions>
                     <execution>
                         <id>download-csid-secrets-provider</id>
@@ -111,7 +111,7 @@
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-antrun-plugin</artifactId>
-                <version>3.1.0</version>
+                <version>3.2.0</version>
                 <executions>
                     <execution>
                         <id>unzip-csid-secrets-provider</id>
@@ -153,7 +153,7 @@
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-assembly-plugin</artifactId>
-                <version>3.4.2</version>
+                <version>3.8.0</version>
                 <executions>
                     <execution>
                         <id>make-assembly</id>
