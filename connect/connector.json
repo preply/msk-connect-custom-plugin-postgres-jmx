@@ -1,0 +1,20 @@
+{
+  "name": "postgres-metrics-local",
+  "config": {
+    "connector.class": "com.preply.msk.debezium.postgres.connect.DebeziumPostgresMetricsConnector",
+    "tasks.max": "1",
+    "database.hostname": "postgres",
+    "database.port": "5432",
+    "database.user": "postgres",
+    "database.password": "postgres",
+    "database.dbname": "connector_test",
+    "topic.prefix": "local",
+    "plugin.name": "pgoutput",
+    "slot.name": "msk_local",
+    "publication.autocreate.mode": "filtered",
+    "table.include.list": "public.customers",
+    "snapshot.mode": "initial",
+    "cloudwatch.region": "us-east-1",
+    "cloudwatch.metrics.include": "MilliSecondsBehindSource"
+  }
+}

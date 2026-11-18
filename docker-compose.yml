@@ -1,8 +1,15 @@
-# Local test environment for the custom Debezium PostgreSQL connector.
+# Local environment for the custom Debezium PostgreSQL connector.
 #
-# Usage: see the "Testing" section of README.md, or run `make test`.
+# Services:
+#   postgres  PostgreSQL 18 with logical WAL (source database)
+#   kafka     Single-node Kafka broker (KRaft, no ZooKeeper)
+#   connect   Kafka Connect worker with the custom connector plugin
+#   events    Console consumer that prints Debezium change events (profile: demo)
+#   maven     Build/test container (profile: tools)
 #
-# PG_VERSION selects the PostgreSQL image (Debezium 3.7 supports 14-18).
+# Usage: see the "Testing" section of README.md, or run `make help`.
+
+x-kafka-image: &kafka-image apache/kafka:3.9.0
 
 services:
   postgres:
@@ -29,6 +36,61 @@ services:
       retries: 30
     volumes:
       - pgdata:/var/lib/postgresql
+      - ./connect/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+
+  kafka:
+    image: *kafka-image
+    environment:
+      CLUSTER_ID: MkU3OEVBNTcwNTJENDM2Qk
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "true"
+    ports:
+      - "${KAFKA_PORT:-9092}:9092"
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server localhost:9092 >/dev/null 2>&1"]
+      interval: 3s
+      timeout: 10s
+      retries: 40
+
+  connect:
+    image: *kafka-image
+    command: ["/opt/kafka/bin/connect-distributed.sh", "/config/connect-distributed.properties"]
+    depends_on:
+      kafka:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+    ports:
+      - "${CONNECT_PORT:-8083}:8083"
+    volumes:
+      - ./connect/connect-distributed.properties:/config/connect-distributed.properties:ro
+      - ./build/connect-plugins:/opt/kafka/plugins:ro
+
+  events:
+    image: *kafka-image
+    profiles: ["demo"]
+    depends_on:
+      kafka:
+        condition: service_healthy
+    command:
+      - /opt/kafka/bin/kafka-console-consumer.sh
+      - --bootstrap-server
+      - kafka:9092
+      - --topic
+      - local.public.customers
+      - --from-beginning
+      - --property
+      - print.key=true
 
   maven:
     image: maven:3.9.9-eclipse-temurin-17

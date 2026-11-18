@@ -27,3 +27,6 @@ replay_pid*
 custom_module/target/
 
 .idea
+
+# Local Kafka Connect plugin staging
+build/

@@ -92,24 +92,68 @@ When neither `cloudwatch.metrics.include` nor `cloudwatch.metrics.exclude` is sp
 
 The local test environment runs everything in Docker, so you don't need a local JDK or Maven. It consists of:
 
-- `docker-compose.yml`: a PostgreSQL 18 container (`wal_level=logical`, so Debezium's `pgoutput` plugin works) and a Maven 3.9 / Java 17 container used to build and test.
+- `docker-compose.yml`:
+  - `postgres`: PostgreSQL 18 with `wal_level=logical`, so Debezium's `pgoutput` plugin works.
+  - `kafka`: a single-node Kafka 3.9 broker (KRaft, no ZooKeeper).
+  - `connect`: a Kafka Connect worker with the custom connector plugin loaded.
+  - `events`: a console consumer that prints Debezium change events (demo profile).
+  - `maven`: a Maven 3.9 / Java 17 container used to build and test (tools profile).
 - `Makefile`: wraps the Compose commands.
+- `connect/`: Connect worker config, the connector config, and the demo table.
+- `scripts/e2e.sh`: the end-to-end check.
 
 ### Requirements
 
 - Docker with Docker Compose v2 (`docker compose version`)
-- `make`
+- `make`, `curl`, and `unzip` on the host
 
 ### Commands
 
 | Command | What it does |
 |---------|--------------|
-| `make up` | Starts PostgreSQL and waits until it is healthy |
-| `make test` | Starts PostgreSQL, runs the unit and integration tests, and prints the results |
+| `make up` | Starts PostgreSQL only |
+| `make stack-up` | Starts PostgreSQL, Kafka and Kafka Connect |
 | `make build` | Runs `mvn clean package` in the container and writes the plugin ZIP to `plugin/` |
+| `make plugin` | Unpacks the plugin ZIP into `build/connect-plugins/` for Kafka Connect |
+| `make test` | Runs the unit and integration tests, then the end-to-end Kafka check, and prints the results |
+| `make e2e` | Starts the stack, registers the connector, and checks that change events reach Kafka |
+| `make demo` | Runs `make e2e`, then starts the `events` consumer so events print in its logs |
+| `make events` | Follows the `events` consumer logs |
 | `make down` | Stops the containers |
-| `make clean` | Stops the containers, deletes the PostgreSQL volume and `custom_module/target/` |
-| `make logs` | Tails the PostgreSQL logs |
+| `make clean` | Stops the containers, deletes volumes, `custom_module/target/` and `build/` |
+| `make logs` | Tails PostgreSQL, Kafka and Connect logs |
+
+### Demo: watch Debezium events in the logs
+
+```
+make demo
+make events
+```
+
+`make demo` registers the connector and inserts three rows into `public.customers`. The `events` service then prints each change event, one per line, as `key<TAB>value`:
+
+```
+{"id":1}	{"before":null,"after":{"id":1,"name":"Ada","email":"ada@example.com"},"source":{"version":"3.7.1.Final","connector":"postgresql","name":"local", ...},"op":"c", ...}
+```
+
+The topic is `local.public.customers` (`topic.prefix=local`). To produce more events, insert, update or delete rows in `public.customers` and watch the consumer log:
+
+```
+docker compose exec postgres psql -U postgres -d connector_test \
+  -c "UPDATE public.customers SET email='new@example.com' WHERE id=1;"
+```
+
+To change the connector configuration, edit `connect/connector.json` and run `make e2e` again. The script deletes and re-registers the connector.
+
+### Ports
+
+| Service | Host port (default) | Override |
+|---------|---------------------|----------|
+| PostgreSQL | 55432 | `PG_PORT` |
+| Kafka | 9092 | `KAFKA_PORT` |
+| Kafka Connect REST | 8083 | `CONNECT_PORT` |
+
+PostgreSQL uses 55432 by default so it doesn't clash with a PostgreSQL instance already running on your machine.
 
 ### Running the tests
 
@@ -120,7 +164,7 @@ make test
 The output ends with a Maven summary such as:
 
 ```
-[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0
+[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0
 [INFO] BUILD SUCCESS
 ```
 
@@ -129,6 +173,7 @@ Exit status is non-zero when any test fails, so `make test` can be used in CI.
 The suite contains:
 
 - `DebeziumPostgresMetricsConnectorTest`: checks that the connector rejects a configuration without `cloudwatch.region`. This check runs before any JMX server or scheduler is started.
+- `ConnectorDiscoveryTest`: checks that the connector is registered in `META-INF/services`, so Kafka Connect and MSK Connect can find it.
 - `PostgresReplicationConfigTest`: connects to the container and checks that `wal_level` is `logical`, the server is PostgreSQL 14 or newer, and a logical replication slot can be created and dropped. These tests are skipped when `PG_URL` is not set, so a plain `mvn test` outside Docker still passes.
 
 ### Configuration
@@ -146,6 +191,7 @@ The suite contains:
 
 - `Bind for 0.0.0.0:55432 failed: port is already allocated`: another process uses the port. Run `PG_PORT=<free port> make test`.
 - `make test` fails with a PostgreSQL startup error after you change `PG_VERSION`: the data volume was created by a different major version. Run `make clean` and then `make test`.
+- The connector goes to `FAILED` with `NoSuchFieldError ... SdkSystemSetting`: the Glue schema-registry converter bundles an older AWS SDK core that clashes with the connector's SDK. `make plugin` leaves that JAR out of the local plugin directory for this reason. The plugin ZIP itself still contains it.
 
 ## Deploying the Custom Plugin
 
