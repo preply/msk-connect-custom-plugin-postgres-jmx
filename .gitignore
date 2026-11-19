@@ -27,3 +27,7 @@ replay_pid*
 custom_module/target/
 
 .idea
+
+local-test/results/
+local-test/plugins/
+local-test/certs/
