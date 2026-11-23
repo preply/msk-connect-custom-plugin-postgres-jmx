@@ -6,7 +6,26 @@ This project provides a custom Debezium PostgreSQL connector plugin for Amazon M
 
 This is basically a carbon copy of the [Debezium MySQL connector](https://github.com/aws-samples/msk-connect-custom-plugin-jmx/tree/2.7) from AWS, but adapted to work with PostgreSQL.
 
-It is based on the current latest stable version of Debezium PostgreSQL connector (3.0.8.Final), which supports PostgreSQL 12 and later. See [the official release page](https://debezium.io/releases/3.0/) for more information.
+## Supported Versions
+
+| Component | Version |
+|-----------|---------|
+| Debezium PostgreSQL connector | 3.7.1.Final |
+| Kafka Connect (tested in e2e) | 3.9.2 and 4.4.0 (compiled against the 4.4.0 API) |
+| PostgreSQL | 14 to 18 supported by Debezium 3.7 (e2e runs 18.7) |
+| AWS SDK for Java v2 | 2.59.7 |
+
+Debezium 3.7 raised the minimum PostgreSQL version from 12 to 14. See [the Debezium releases page](https://debezium.io/releases/) for more information.
+
+## Breaking Changes in 1.0.0
+
+- The connector class moved to a new package. Replace `com.preply.msk.debezium.postgres.connect.DebeziumPostgresMetricsConnector` with `com.preply.kafka.connect.debezium.postgres.metrics.DebeziumPostgresMetricsConnector` in your connector configuration.
+- The AWS Glue Schema Registry converter (`AWSKafkaAvroConverter`) is no longer bundled.
+- The Confluent Secrets Provider for AWS is no longer bundled (see [Externalizing Secrets](#externalizing-secrets-with-aws-secrets-manager)).
+- Debezium was upgraded from 3.0.8.Final to 3.7.1.Final, which requires PostgreSQL 14 or later.
+- `cloudwatch.region` is required.
+
+See the [CHANGELOG](./CHANGELOG.md) for details.
 
 ## Use Case
 
@@ -18,31 +37,27 @@ While MSK Connect provides a range of built-in connectors for popular data sourc
 
 ## Solution Architecture
 
-The custom connector monitors PostgreSQL databases and captures row-level changes by reading the PostgreSQL WAL logs, streaming them as change events to Kafka topics in Amazon MSK. The connector also exports JMX metrics to Amazon CloudWatch for monitoring. This custom plugin also has the [Confluent Secrets Provider for AWS](https://confluentinc.github.io/csid-secrets-providers/guides/plugins/aws_secrets/) as a dependency, which allows you to externalize sensitive information like database credentials in AWS Secrets Manager.
-
+The custom connector monitors PostgreSQL databases and captures row-level changes by reading the PostgreSQL WAL logs, streaming them as change events to Kafka topics in Amazon MSK. The connector also exports JMX metrics to Amazon CloudWatch for monitoring. 
 ![Custom Plugin Architecture](./docs/assets/custom-plugin-diagram.png)
 
-The Debezium PostgreSQL connector [provides two types of metrics](https://debezium.io/documentation/reference/3.0/connectors/postgresql.html#postgresql-monitoring):
+The Debezium PostgreSQL connector [provides two types of metrics](https://debezium.io/documentation/reference/3.7/connectors/postgresql.html#postgresql-monitoring):
 
 1. **Snapshot metrics** - Information about connector operation while performing a snapshot
 2. **Streaming metrics** - Information about connector operation when capturing changes and streaming events
 
-This custom plugin exports these metrics to CloudWatch, allowing you to monitor the health and performance of your connector. Notice, that only numerical metrics are exported to CloudWatch. The full list of available metrics can be found in the [`DebeziumMetricsSet.java`](./src/main/java/com/preply/msk/debezium/postgres/connect/DebeziumMetricsSet.java) file.
+This custom plugin exports these metrics to CloudWatch, allowing you to monitor the health and performance of your connector. Notice, that only numerical metrics are exported to CloudWatch. The full list of available metrics can be found in the [`DebeziumMetricSet.java`](./src/main/java/com/preply/kafka/connect/debezium/postgres/metrics/DebeziumMetricSet.java) file.
 
 ## Implementation Details
 
-This project is built on top of debezium-connector-postgres-3.0.8.Final and includes:
+This project is built on top of debezium-connector-postgres-3.7.1.Final and includes:
 
-1. A custom module that integrates with the Debezium PostgreSQL connector
+1. A custom connector class that wraps the Debezium PostgreSQL connector
 and is intended to be used with Amazon MSK Connect.
 2. JMX registry setup and management within the connector worker
 3. JMX metrics export to Amazon CloudWatch
 4. Scheduled execution of the metrics exporter
 
-The final artifact is built using Maven and packaged as a ZIP file (one of the formats that MSK Connect supports for custom plugins). The ZIP file contains:
-
-- The uber JAR of the custom connector with all dependencies
-- [Confluent Secrets Provider for AWS](https://confluentinc.github.io/csid-secrets-providers/guides/plugins/aws_secrets/) JAR with its dependencies
+The final artifact is a single shaded JAR (about 14 MB) that contains the connector, Debezium and the CloudWatch client. MSK Connect accepts a JAR file directly as a custom plugin.
 
 ## Configuration Properties
 
@@ -52,19 +67,20 @@ The connector supports the following additional configuration properties:
 |----------|-------------|---------|
 | `connect.jmx.port` | Local JMX port | 1098 |
 | `cloudwatch.namespace.name` | AWS CloudWatch metrics custom namespace name | MSK_Connect |
-| `cloudwatch.region` | AWS CloudWatch region | - |
+| `cloudwatch.region` | AWS CloudWatch region. **Required**: without it the connector fails to start (`NullPointerException: region must not be null`), because the exporter cannot build its CloudWatch client | - |
 | `cloudwatch.metrics.include` | Comma-separated list of regex patterns for metrics to include | - |
-| `cloudwatch.metrics.exclude` | Comma-separated list of regex patterns for metrics to exclude | - |
+| `cloudwatch.metrics.exclude` | Comma-separated list of regex patterns for metrics to exclude. All other metrics are exported | - |
+| `cloudwatch.metrics.initial.delay.ms` | Delay before the first export, in milliseconds | 60000 |
+| `cloudwatch.metrics.period.ms` | Interval between exports, in milliseconds | 15000 |
 
-When neither `cloudwatch.metrics.include` nor `cloudwatch.metrics.exclude` is specified, all metrics are exported to CloudWatch.
+When neither `cloudwatch.metrics.include` nor `cloudwatch.metrics.exclude` is specified, all metrics are exported to CloudWatch. If both are set, `cloudwatch.metrics.include` wins and `cloudwatch.metrics.exclude` is ignored.
 
 ## Building the Project
 
 ### Prerequisites
 
-- Java 11 or later
-- Maven 3.6 or later
-- AWS account with appropriate permissions
+- JDK 17 or later to start the Gradle wrapper. Gradle itself runs on JDK 21 (see `gradle/gradle-daemon-jvm.properties`): it uses an installed JDK 21 or downloads one automatically. The plugin is compiled for Java 17.
+- Docker (only for the end-to-end test)
 
 ### Build Steps
 
@@ -76,28 +92,25 @@ When neither `cloudwatch.metrics.include` nor `cloudwatch.metrics.exclude` is sp
 
 2. Build the project:
    ```
-   mvn clean package
+   ./gradlew build
    ```
 
-   This will:
-   - Compile the code
-   - Download the MSK config providers JAR
-   - Create a fat JAR with all dependencies
-   - Download the Confluent Secrets Provider for AWS ZIP, extract it, and include the JAR in the final ZIP
-   - Package everything into a ZIP file in the `plugin/` directory in the project root
+3. The resulting JAR (`build/libs/msk-connect-debezium-postgres-jmx-<version>.jar`) can be used directly as a custom plugin in MSK Connect.
 
-3. The resulting ZIP file (`plugin/custom-debezium-postgres-connector-plugin-0.0.1-SNAPSHOT.zip`) can be used as a custom plugin in MSK Connect.
+## Local End-to-End Test
+
+`./gradlew e2eTest` starts Postgres, Kafka and Kafka Connect with the plugin in Docker Compose, and checks that change events reach Kafka and metrics reach an emulated CloudWatch. It requires Docker. See [e2e/README.md](./e2e/README.md).
 
 ## Deploying the Custom Plugin
 
-1. Upload the ZIP file to an S3 bucket:
+1. Upload the JAR file to an S3 bucket:
    ```
-   aws s3 cp plugin/custom-debezium-postgres-connector-plugin-0.0.1-SNAPSHOT.zip s3://your-bucket/
+   aws s3 cp build/libs/msk-connect-debezium-postgres-jmx-<version>.jar s3://your-bucket/
    ```
 
 2. In the Amazon MSK console, navigate to the MSK Connect section and choose "Custom plugins".
 
-3. Click "Create custom plugin", browse to the S3 bucket where you uploaded the ZIP file, and select it.
+3. Click "Create custom plugin", browse to the S3 bucket where you uploaded the JAR file, and select it.
 
 4. Enter a name for the plugin (e.g., "custom-debezium-postgres-connector-plugin") and optionally add a description.
 
@@ -116,7 +129,7 @@ When neither `cloudwatch.metrics.include` nor `cloudwatch.metrics.exclude` is sp
 5. Configure the connector with the following properties (adjust the example as needed):
 
    ```
-   connector.class=com.preply.msk.debezium.postgres.connect.DebeziumPostgresMetricsConnector
+   connector.class=com.preply.kafka.connect.debezium.postgres.metrics.DebeziumPostgresMetricsConnector
    message.key.columns=public.my_table:id
    transforms.unwrap.delete.handling.mode=rewrite
    tasks.max=1
@@ -148,7 +161,13 @@ When neither `cloudwatch.metrics.include` nor `cloudwatch.metrics.exclude` is sp
    cloudwatch.metrics.include=MilliSecondsBehindSource
    ```
 
-7. If you're using the Secrets Manager integration, you also need to add the necessary Worker Configuration:
+6. Complete the connector creation process by following the remaining steps in the wizard.
+
+You can also use IaC tools like Terraform or CloudFormation to automate the deployment of the connector with the custom plugin.
+
+### Externalizing Secrets with AWS Secrets Manager
+
+The plugin does not bundle a config provider. To use `${secretsmanager:...}` references as in the example above, add a config provider plugin to the custom plugin yourself (for example the [Confluent Secrets Provider for AWS](https://confluentinc.github.io/csid-secrets-providers/guides/plugins/aws_secrets/)), and add the necessary Worker Configuration:
 
    ```
    offset.storage.topic = debezium_worker_offsets
@@ -164,10 +183,6 @@ When neither `cloudwatch.metrics.include` nor `cloudwatch.metrics.exclude` is sp
    config.providers.secretsmanager.param.aws.region = <Your AWS Region>
    ```
 
-6. Complete the connector creation process by following the remaining steps in the wizard.
-
-You can also use IaC tools like Terraform or CloudFormation to automate the deployment of the connector with the custom plugin.
-
 ## Monitoring with CloudWatch
 
 Once your connector is running, you can view the exported metrics in Amazon CloudWatch:
@@ -181,7 +196,7 @@ Once your connector is running, you can view the exported metrics in Amazon Clou
 
 ## Available Metrics
 
-More information on the Debezium PostgreSQL Connector metrics is available in [the official documentation](https://debezium.io/documentation/reference/3.0/connectors/postgresql.html#postgresql-monitoring). The connector exports the following metrics:
+More information on the Debezium PostgreSQL Connector metrics is available in [the official documentation](https://debezium.io/documentation/reference/3.7/connectors/postgresql.html#postgresql-monitoring). The connector exports the following metrics:
 
 ### Streaming Metrics
 
@@ -212,13 +227,17 @@ More information on the Debezium PostgreSQL Connector metrics is available in [t
 - TotalNumberOfEventsSeen
 - TotalTableCount
 
+## Known Issues
+
+When a connector is restarted within the same Connect worker, an `ERROR` such as `ObjID already in use` or `jmxrmi AlreadyBound` is logged by the JMX registry setup. It does not stop the connector: the restart phase of the e2e test checks that the connector keeps streaming change events after a restart. The e2e test does not check the metrics export after the restart.
+
 ## Troubleshooting
 
 If you encounter issues with the connector:
 
 1. Check the connector logs in CloudWatch Logs.
 2. Verify that the connector has the necessary permissions to access PostgreSQL and publish to CloudWatch.
-3. If you're using the Secrets Manager, ensure that the connector has the necessary IAM permissions to access the secret.
+3. If you're using a Secrets Manager config provider, ensure that the connector has the necessary IAM permissions to access the secret.
 4. If you have network connectivity issues, ensure that either the connector (and the MSK cluster) are located in private subnets, or that VPC endpoints for CloudWatch and Secrets Manager are configured.
 
 ## License
