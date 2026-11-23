@@ -11,6 +11,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **Breaking:** package and connector class renamed from `com.preply.msk.debezium.postgres.connect` to `com.preply.kafka.connect.debezium.postgres.metrics`. Update `connector.class` in connector configurations.
 - Debezium upgraded from 3.0.8.Final to 3.7.1.Final. The minimum supported PostgreSQL version is now 14 (was 12). Tested on Kafka Connect 3.9.2 and 4.4.0.
 - `cloudwatch.region` is documented as required.
+- The build now runs on JDK 25 (was 21); the plugin bytecode still targets Java 17.
 
 ### Removed
 

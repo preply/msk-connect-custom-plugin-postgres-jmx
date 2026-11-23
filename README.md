@@ -79,7 +79,7 @@ When neither `cloudwatch.metrics.include` nor `cloudwatch.metrics.exclude` is sp
 
 ### Prerequisites
 
-- JDK 17 or later to start the Gradle wrapper. Gradle itself runs on JDK 21 (see `gradle/gradle-daemon-jvm.properties`): it uses an installed JDK 21 or downloads one automatically. The plugin is compiled for Java 17.
+- JDK 17 or later to start the Gradle wrapper. Gradle itself runs on JDK 25 (see `gradle/gradle-daemon-jvm.properties`): it uses an installed JDK 25 or downloads one automatically. The plugin is still compiled for Java 17 bytecode.
 - Docker (only for the end-to-end test)
 
 ### Build Steps
