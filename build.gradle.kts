@@ -7,6 +7,9 @@ import javax.inject.Inject
 plugins {
     java
     alias(libs.plugins.shadow)
+    alias(libs.plugins.spotless)
+    alias(libs.plugins.spotbugs)
+    checkstyle
 }
 
 extra.set("connectorClass", "com.preply.kafka.connect.debezium.postgres.metrics.DebeziumPostgresMetricsConnector")
@@ -45,6 +48,50 @@ dependencies {
     // compileOnly deps are not on the test classpath by default
     testImplementation(libs.kafka.connect.api)
     testImplementation(libs.slf4j.api)
+}
+
+spotless {
+    java {
+        googleJavaFormat(
+            libs.versions.google.java.format
+                .get(),
+        )
+        removeUnusedImports()
+        importOrder()
+    }
+    kotlinGradle {
+        ktlint(libs.versions.ktlint.get())
+    }
+}
+
+checkstyle {
+    toolVersion = libs.versions.checkstyle.get()
+    configFile = layout.projectDirectory.file("config/checkstyle/checkstyle.xml").asFile
+    maxWarnings = 0
+    isIgnoreFailures = false
+}
+
+// Checkstyle 13+ needs Java 21+ to run, while the code itself is compiled for Java 17.
+tasks.withType<Checkstyle>().configureEach {
+    javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(21) }
+}
+
+spotbugs {
+    toolVersion =
+        libs.versions.spotbugs.tool
+            .get()
+    effort = com.github.spotbugs.snom.Effort.MAX
+    reportLevel = com.github.spotbugs.snom.Confidence.MEDIUM
+    excludeFilter = layout.projectDirectory.file("config/spotbugs/exclude.xml")
+    ignoreFailures = false
+}
+
+tasks.spotbugsMain {
+    reports.create("html") { required = true }
+}
+
+tasks.spotbugsTest {
+    enabled = false
 }
 
 tasks.test {

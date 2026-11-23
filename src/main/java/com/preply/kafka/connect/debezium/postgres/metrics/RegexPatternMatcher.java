@@ -3,7 +3,9 @@ package com.preply.kafka.connect.debezium.postgres.metrics;
 import java.util.Set;
 import java.util.regex.Pattern;
 
-public class RegexPatternMatcher {
+public final class RegexPatternMatcher {
+
+  private RegexPatternMatcher() {}
 
   public static boolean isMatch(String condition) {
     Set<Pattern> patterns = DebeziumPostgresMetricsConnector.getMetricList();

@@ -1,0 +1,38 @@
+<?xml version="1.0"?>
+<!DOCTYPE module PUBLIC
+    "-//Checkstyle//DTD Checkstyle Configuration 1.3//EN"
+    "https://checkstyle.org/dtds/configuration_1_3.dtd">
+<!-- Correctness and hygiene rules only; formatting is enforced by Spotless (google-java-format). -->
+<module name="Checker">
+  <property name="charset" value="UTF-8"/>
+  <property name="severity" value="error"/>
+
+  <module name="TreeWalker">
+    <module name="AvoidStarImport">
+      <property name="allowStaticMemberImports" value="false"/>
+    </module>
+    <module name="UnusedImports"/>
+    <module name="RedundantImport"/>
+    <module name="IllegalImport"/>
+
+    <module name="ConstantName"/>
+    <module name="MemberName"/>
+    <module name="MethodName"/>
+    <module name="TypeName"/>
+    <module name="LocalVariableName"/>
+    <module name="ParameterName"/>
+
+    <module name="NeedBraces"/>
+    <module name="EqualsHashCode"/>
+    <module name="MissingSwitchDefault"/>
+    <module name="OneStatementPerLine"/>
+    <module name="MultipleVariableDeclarations"/>
+    <module name="FinalClass"/>
+    <module name="HideUtilityClassConstructor"/>
+    <module name="InterfaceIsType"/>
+    <module name="ModifierOrder"/>
+    <module name="RedundantModifier"/>
+    <module name="EmptyCatchBlock"/>
+    <module name="UpperEll"/>
+  </module>
+</module>

@@ -1,13 +1,26 @@
 package com.preply.kafka.connect.debezium.postgres.metrics;
 
-import static com.preply.kafka.connect.debezium.postgres.metrics.Configuration.*;
+import static com.preply.kafka.connect.debezium.postgres.metrics.Configuration.CONNECT_JMX_PORT_KEY;
+import static com.preply.kafka.connect.debezium.postgres.metrics.Configuration.CW_METRICS_EXCLUDE;
+import static com.preply.kafka.connect.debezium.postgres.metrics.Configuration.CW_METRICS_INCLUDE;
+import static com.preply.kafka.connect.debezium.postgres.metrics.Configuration.CW_METRICS_INITIAL_DELAY_MS_KEY;
+import static com.preply.kafka.connect.debezium.postgres.metrics.Configuration.CW_METRICS_PERIOD_MS_KEY;
+import static com.preply.kafka.connect.debezium.postgres.metrics.Configuration.CW_NAMESPACE_KEY;
+import static com.preply.kafka.connect.debezium.postgres.metrics.Configuration.CW_REGION_KEY;
+import static com.preply.kafka.connect.debezium.postgres.metrics.Configuration.DATABASE_SERVER_NAME_KEY;
+import static com.preply.kafka.connect.debezium.postgres.metrics.Configuration.DEFAULT_CW_NAMESPACE;
+import static com.preply.kafka.connect.debezium.postgres.metrics.Configuration.DEFAULT_JMX_PORT;
+import static com.preply.kafka.connect.debezium.postgres.metrics.Configuration.JMX_URL_TEMPLATE;
+import static com.preply.kafka.connect.debezium.postgres.metrics.Configuration.SCHEDULER_INITIAL_DELAY;
+import static com.preply.kafka.connect.debezium.postgres.metrics.Configuration.SCHEDULER_PERIOD;
 
 import io.debezium.connector.postgresql.PostgresConnector;
 import io.debezium.util.Strings;
 import java.io.IOException;
 import java.lang.management.ManagementFactory;
 import java.rmi.registry.LocateRegistry;
-import java.rmi.server.*;
+import java.rmi.server.ExportException;
+import java.util.Collections;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
@@ -62,7 +75,7 @@ public class DebeziumPostgresMetricsConnector extends PostgresConnector {
   }
 
   public static Set<Pattern> getMetricList() {
-    return metricList;
+    return Collections.unmodifiableSet(metricList);
   }
 
   public static boolean isIncludeMetricOption() {

@@ -1,17 +1,35 @@
 package com.preply.kafka.connect.debezium.postgres.metrics;
 
-import static com.preply.kafka.connect.debezium.postgres.metrics.Configuration.*;
+import static com.preply.kafka.connect.debezium.postgres.metrics.Configuration.JMX_URL_TEMPLATE;
+import static com.preply.kafka.connect.debezium.postgres.metrics.Configuration.SNAPSHOT_MBEAN_OBJECT_NAME_TEMPLATE;
+import static com.preply.kafka.connect.debezium.postgres.metrics.Configuration.STREAMING_MBEAN_OBJECT_NAME_TEMPLATE;
 
-import java.io.*;
-import java.time.*;
-import java.time.format.*;
-import java.util.*;
-import javax.management.*;
-import javax.management.remote.*;
-import org.slf4j.*;
-import software.amazon.awssdk.regions.*;
-import software.amazon.awssdk.services.cloudwatch.*;
-import software.amazon.awssdk.services.cloudwatch.model.*;
+import java.io.IOException;
+import java.time.Instant;
+import java.time.ZoneOffset;
+import java.time.ZonedDateTime;
+import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Set;
+import java.util.TimerTask;
+import javax.management.Attribute;
+import javax.management.AttributeList;
+import javax.management.JMException;
+import javax.management.MBeanServerConnection;
+import javax.management.ObjectName;
+import javax.management.remote.JMXConnector;
+import javax.management.remote.JMXConnectorFactory;
+import javax.management.remote.JMXServiceURL;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import software.amazon.awssdk.regions.Region;
+import software.amazon.awssdk.services.cloudwatch.CloudWatchClient;
+import software.amazon.awssdk.services.cloudwatch.model.CloudWatchException;
+import software.amazon.awssdk.services.cloudwatch.model.Dimension;
+import software.amazon.awssdk.services.cloudwatch.model.MetricDatum;
+import software.amazon.awssdk.services.cloudwatch.model.PutMetricDataRequest;
+import software.amazon.awssdk.services.cloudwatch.model.StandardUnit;
 
 public class JMXMetricsExporter extends TimerTask {
 

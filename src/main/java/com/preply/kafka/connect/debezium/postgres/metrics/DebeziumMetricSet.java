@@ -1,11 +1,16 @@
 package com.preply.kafka.connect.debezium.postgres.metrics;
 
-import java.util.*;
+import java.util.Collections;
+import java.util.HashSet;
+import java.util.Set;
 
-public class DebeziumMetricSet {
+public final class DebeziumMetricSet {
+
+  private DebeziumMetricSet() {}
+
   protected static Set<String> getStreamingMetrics() {
 
-    Set<String> metricsSet = new HashSet<String>();
+    Set<String> metricsSet = new HashSet<>();
     metricsSet.add("MilliSecondsSinceLastEvent");
     metricsSet.add("TotalNumberOfEventsSeen");
     metricsSet.add("NumberOfEventsFiltered");
@@ -19,12 +24,12 @@ public class DebeziumMetricSet {
     metricsSet.add("MaxQueueSizeInBytes");
     metricsSet.add("CurrentQueueSizeInBytes");
 
-    return metricsSet;
+    return Collections.unmodifiableSet(metricsSet);
   }
 
   protected static Set<String> getSnapshotMetrics() {
 
-    Set<String> metricsSet = new HashSet<String>();
+    Set<String> metricsSet = new HashSet<>();
     metricsSet.add("MilliSecondsSinceLastEvent");
     metricsSet.add("TotalNumberOfEventsSeen");
     metricsSet.add("NumberOfEventsFiltered");
@@ -37,6 +42,6 @@ public class DebeziumMetricSet {
     metricsSet.add("MaxQueueSizeInBytes");
     metricsSet.add("CurrentQueueSizeInBytes");
 
-    return metricsSet;
+    return Collections.unmodifiableSet(metricsSet);
   }
 }

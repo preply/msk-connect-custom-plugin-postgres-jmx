@@ -2,7 +2,8 @@ package com.preply.kafka.connect.debezium.postgres.metrics;
 
 import java.util.Timer;
 import java.util.TimerTask;
-import org.slf4j.*;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /** Class to schedule the JMX metric export. */
 public class Scheduler {
