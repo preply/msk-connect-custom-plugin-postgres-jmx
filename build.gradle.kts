@@ -9,7 +9,7 @@ plugins {
     alias(libs.plugins.shadow)
 }
 
-extra.set("connectorClass", "com.preply.msk.debezium.postgres.connect.DebeziumPostgresMetricsConnector")
+extra.set("connectorClass", "com.preply.kafka.connect.debezium.postgres.metrics.DebeziumPostgresMetricsConnector")
 val connectorClass = extra.get("connectorClass") as String
 
 java {

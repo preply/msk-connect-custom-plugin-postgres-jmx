@@ -1,4 +1,4 @@
-package com.preply.msk.debezium.postgres.connect;
+package com.preply.kafka.connect.debezium.postgres.metrics;
 
 public interface Configuration {
 	String CONNECT_JMX_PORT_KEY = "connect.jmx.port";

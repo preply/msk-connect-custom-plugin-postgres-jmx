@@ -1,4 +1,4 @@
-package com.preply.msk.debezium.postgres.connect;
+package com.preply.kafka.connect.debezium.postgres.metrics;
 
 import org.slf4j.*;
 

@@ -1,4 +1,4 @@
-package com.preply.msk.debezium.postgres.connect;
+package com.preply.kafka.connect.debezium.postgres.metrics;
 
 import io.debezium.connector.postgresql.PostgresConnector;
 import io.debezium.util.Strings;
@@ -18,7 +18,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.regex.Pattern;
 
-import static com.preply.msk.debezium.postgres.connect.Configuration.*;
+import static com.preply.kafka.connect.debezium.postgres.metrics.Configuration.*;
 
 public class DebeziumPostgresMetricsConnector extends PostgresConnector{
 	

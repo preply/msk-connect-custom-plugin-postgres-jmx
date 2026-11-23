@@ -1,4 +1,4 @@
-package com.preply.msk.debezium.postgres.connect;
+package com.preply.kafka.connect.debezium.postgres.metrics;
 
 import org.slf4j.*;
 
@@ -13,7 +13,7 @@ import java.time.*;
 import java.time.format.*;
 import java.util.*;
 
-import static com.preply.msk.debezium.postgres.connect.Configuration.*;
+import static com.preply.kafka.connect.debezium.postgres.metrics.Configuration.*;
 
 
 public class JMXMetricsExporter extends TimerTask{
