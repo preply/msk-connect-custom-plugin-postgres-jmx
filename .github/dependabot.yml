@@ -1,0 +1,26 @@
+version: 2
+updates:
+  - package-ecosystem: gradle
+    directory: /
+    schedule:
+      interval: weekly
+    ignore:
+      # MSK Connect offers Kafka Connect 3.9 and 4.4; compile and test against 4.4.x only.
+      - dependency-name: "org.apache.kafka:*"
+        versions: ["[4.5,)"]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+  - package-ecosystem: docker
+    directory: /e2e/tester
+    schedule:
+      interval: weekly
+  - package-ecosystem: docker-compose
+    directory: /e2e
+    schedule:
+      interval: weekly
+  - package-ecosystem: pip
+    directory: /e2e/tester
+    schedule:
+      interval: weekly
