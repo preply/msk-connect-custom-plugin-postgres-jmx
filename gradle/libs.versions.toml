@@ -1,10 +1,10 @@
 [versions]
-debezium = "3.0.8.Final"
+debezium = "3.7.1.Final"
 awssdk = "2.59.7"
-kafka = "3.9.1"
-slf4j = "1.7.36"
+kafka = "4.4.0"
+slf4j = "2.0.20"
 shadow = "9.6.1"
-junit = "5.11.4"
+junit = "6.1.3"
 
 [libraries]
 debezium-connector-postgres = { module = "io.debezium:debezium-connector-postgres", version.ref = "debezium" }

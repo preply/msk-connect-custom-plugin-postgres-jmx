@@ -1,3 +1,5 @@
+import com.github.jengelman.gradle.plugins.shadow.transformers.ApacheNoticeResourceTransformer
+import com.github.jengelman.gradle.plugins.shadow.transformers.MergeLicenseResourceTransformer
 import java.util.zip.ZipFile
 import javax.inject.Inject
 import org.gradle.process.ExecOperations
@@ -21,7 +23,12 @@ repositories {
 }
 
 dependencies {
-    implementation(libs.debezium.connector.postgres)
+    implementation(libs.debezium.connector.postgres) {
+        // connect-api/kafka-clients and their transitive deps (zstd-jni, lz4, snappy,
+        // jakarta.ws.rs) come from the Kafka Connect runtime; the official Debezium
+        // plugin archive does not ship them either.
+        exclude(group = "org.apache.kafka")
+    }
     implementation(platform(libs.aws.bom))
     implementation(libs.aws.cloudwatch) {
         // CloudWatchClient is the sync client (apache-client); the async Netty client is unused.
@@ -54,12 +61,20 @@ tasks.jar {
 
 tasks.shadowJar {
     archiveClassifier = ""
-    // Let duplicate service files reach the merge transformer instead of being dropped;
-    // all other duplicates keep the default EXCLUDE.
-    filesMatching("META-INF/services/**") {
+    // Let duplicate service, NOTICE and LICENSE files reach the merge transformers instead of
+    // being dropped; all other duplicates keep the default EXCLUDE.
+    filesMatching(listOf("META-INF/services/**", "META-INF/NOTICE*", "META-INF/LICENSE*")) {
         duplicatesStrategy = DuplicatesStrategy.INCLUDE
     }
     mergeServiceFiles()
+    // Keep the NOTICE and LICENSE content of every bundled library (AWS SDK, Apache HttpClient, ...).
+    transform(ApacheNoticeResourceTransformer::class.java) {
+        addHeader = false
+    }
+    transform(MergeLicenseResourceTransformer::class.java) {
+        artifactLicense = layout.projectDirectory.file("LICENSE")
+        artifactLicenseSpdxId = "MIT"
+    }
     // The Kafka Connect runtime provides Kafka, logging and Jackson; keep them out of the plugin.
     dependencies {
         exclude(dependency("org.apache.kafka:.*:.*"))
@@ -87,7 +102,13 @@ val verifyPluginJar = tasks.register("verifyPluginJar") {
 
     doLast {
         val forbiddenPrefixes = listOf(
-            "org/apache/kafka/", "org/slf4j/", "ch/qos/", "org/apache/logging/", "org/apache/log4j/"
+            // Provided by the Kafka Connect runtime
+            "org/apache/kafka/", "org/slf4j/", "ch/qos/", "org/apache/logging/", "org/apache/log4j/",
+            "com/fasterxml/jackson/",
+            // Transitive deps of kafka-clients/connect-api (zstd-jni with its native libs, lz4,
+            // snappy, jakarta.ws.rs); also provided by the runtime
+            "com/github/luben/", "net/jpountz/", "org/xerial/snappy/", "jakarta/ws/rs/",
+            "linux/", "win/", "darwin/", "freebsd/", "aix/"
         )
         val required = listOf(
             connectorFqcn.replace('.', '/') + ".class",
