@@ -15,7 +15,11 @@ public class Scheduler {
     public TimerTask schedule(final Runnable r, long delay, long period) {
         final TimerTask task = new TimerTask() {
             public void run() {
-                r.run();
+                try {
+                    r.run();
+                } catch (RuntimeException ex) {
+                    LOGGER.error("Metrics export run failed", ex);
+                }
             }
         };
         try{

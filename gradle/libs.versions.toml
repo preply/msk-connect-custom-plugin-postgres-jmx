@@ -6,6 +6,7 @@ glue-converter = "1.1.23"
 kafka = "3.9.1"
 slf4j = "1.7.36"
 shadow = "9.6.1"
+junit = "5.11.4"
 
 [libraries]
 debezium-connector-postgres = { module = "io.debezium:debezium-connector-postgres", version.ref = "debezium" }
@@ -21,6 +22,9 @@ jackson-annotations = { module = "com.fasterxml.jackson.core:jackson-annotations
 jackson-datatype-jsr310 = { module = "com.fasterxml.jackson.datatype:jackson-datatype-jsr310", version.ref = "jackson" }
 kafka-connect-api = { module = "org.apache.kafka:connect-api", version.ref = "kafka" }
 slf4j-api = { module = "org.slf4j:slf4j-api", version.ref = "slf4j" }
+junit-bom = { module = "org.junit:junit-bom", version.ref = "junit" }
+junit-jupiter = { module = "org.junit.jupiter:junit-jupiter" }
+junit-platform-launcher = { module = "org.junit.platform:junit-platform-launcher" }
 
 [plugins]
 shadow = { id = "com.gradleup.shadow", version.ref = "shadow" }

@@ -98,25 +98,25 @@ public class JMXMetricsExporter extends TimerTask{
 		try {
 			JMXServiceURL jmxUrl = new JMXServiceURL(String.format(JMX_URL_TEMPLATE, DebeziumPostgresMetricsConnector.getConnectJMXPort()));
 			LOGGER.info("JMX URL : {}", jmxUrl);
-			JMXConnector jmxConnector = JMXConnectorFactory.connect(jmxUrl, null);
-			jmxConnector.connect();
-			LOGGER.info("Connected to JMX Server Successfully");
-			MBeanServerConnection mbsc = jmxConnector.getMBeanServerConnection();
+			// Always close the connection, also when an export fails, so failed runs do not leak it.
+			try (JMXConnector jmxConnector = JMXConnectorFactory.connect(jmxUrl, null)) {
+				jmxConnector.connect();
+				LOGGER.info("Connected to JMX Server Successfully");
+				MBeanServerConnection mbsc = jmxConnector.getMBeanServerConnection();
 
-			// Log the database server name
-			String dbServerName = DebeziumPostgresMetricsConnector.getDatabaseServerName();
-			LOGGER.info("Database Server Name: {}", dbServerName);
+				// Log the database server name
+				String dbServerName = DebeziumPostgresMetricsConnector.getDatabaseServerName();
+				LOGGER.info("Database Server Name: {}", dbServerName);
 
-			// Update the object names based on the Debezium documentation
-			String streamingObjName = String.format(STREAMING_MBEAN_OBJECT_NAME_TEMPLATE, dbServerName);
-			ObjectName streamingMBean = new ObjectName(streamingObjName);
-			pushCWMetric(mbsc, streamingMBean, "Streaming", DebeziumMetricSet.getStreamingMetrics());
+				// Update the object names based on the Debezium documentation
+				String streamingObjName = String.format(STREAMING_MBEAN_OBJECT_NAME_TEMPLATE, dbServerName);
+				ObjectName streamingMBean = new ObjectName(streamingObjName);
+				pushCWMetric(mbsc, streamingMBean, "Streaming", DebeziumMetricSet.getStreamingMetrics());
 
-			String snapshotObjName = String.format(SNAPSHOT_MBEAN_OBJECT_NAME_TEMPLATE, dbServerName);
-			ObjectName snapshotMBean = new ObjectName(snapshotObjName);
-			pushCWMetric(mbsc, snapshotMBean, "Snapshot", DebeziumMetricSet.getSnapshotMetrics());
-
-			jmxConnector.close();
+				String snapshotObjName = String.format(SNAPSHOT_MBEAN_OBJECT_NAME_TEMPLATE, dbServerName);
+				ObjectName snapshotMBean = new ObjectName(snapshotObjName);
+				pushCWMetric(mbsc, snapshotMBean, "Snapshot", DebeziumMetricSet.getSnapshotMetrics());
+			}
 
 		} catch (IOException | JMException e) {
 			LOGGER.error("An error occurred while retrieving JMXMetrics", e);

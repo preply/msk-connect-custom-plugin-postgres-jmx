@@ -69,7 +69,12 @@ public class DebeziumPostgresMetricsConnector extends PostgresConnector{
 	public static boolean isIncludeMetricOption(){
 		return includeMetricOption;
 	}
-	private void loadMetricsConfiguration(Map<String, String> props){
+	static long getLongProperty(Map<String, String> props, String key, long defaultValue) {
+		String value = props.get(key);
+		return value != null ? Long.parseLong(value) : defaultValue;
+	}
+
+	void loadMetricsConfiguration(Map<String, String> props){
 		// default to include
 		includeMetricOption = true;
 		String metricListInput = props.get(CW_METRICS_INCLUDE) != null?  String.valueOf(props.get(CW_METRICS_INCLUDE)) : null;
@@ -90,7 +95,10 @@ public class DebeziumPostgresMetricsConnector extends PostgresConnector{
 		cwRegion = props.get(CW_REGION_KEY) != null? String.valueOf(props.get(CW_REGION_KEY)) : null;
 		loadMetricsConfiguration(props);
 
-		LOGGER.info("Connect JMX Port -  {}  ::  Database Server Name - {} :: CW_NAMESPACE - {} :: CW_REGION - {}", connectJMXPort, databaseServerName, cwNameSpace, cwRegion);
+		long initialDelayMs = getLongProperty(props, CW_METRICS_INITIAL_DELAY_MS_KEY, SCHEDULER_INITIAL_DELAY);
+		long periodMs = getLongProperty(props, CW_METRICS_PERIOD_MS_KEY, SCHEDULER_PERIOD);
+
+		LOGGER.info("Connect JMX Port -  {}  ::  Database Server Name - {} :: CW_NAMESPACE - {} :: CW_REGION - {} :: Initial Delay (ms) - {} :: Period (ms) - {}", connectJMXPort, databaseServerName, cwNameSpace, cwRegion, initialDelayMs, periodMs);
 		try {
 			try{
 				LocateRegistry.createRegistry(connectJMXPort);
@@ -107,7 +115,7 @@ public class DebeziumPostgresMetricsConnector extends PostgresConnector{
 		} catch (IOException e) {
 			LOGGER.error("Error occurred while starting the JMX Server", e);
 		}
-		getScheduler().schedule(new JMXMetricsExporter() , SCHEDULER_INITIAL_DELAY, SCHEDULER_PERIOD);
+		getScheduler().schedule(new JMXMetricsExporter() , initialDelayMs, periodMs);
 		super.start(props);
 	}
 }

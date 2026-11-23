@@ -1,21 +1,20 @@
 package com.preply.msk.debezium.postgres.connect;
 
+import java.util.Set;
 import java.util.regex.Pattern;
 
 public class RegexPatternMatcher {
 
     public static boolean isMatch(String condition){
-        // Flag to track if any pattern matches
-        boolean matchFound = true;
-        // Iterate through each pattern and check for a match
-        for (Pattern pattern : DebeziumPostgresMetricsConnector.getMetricList()) {
-            matchFound = false;
+        Set<Pattern> patterns = DebeziumPostgresMetricsConnector.getMetricList();
+        if (patterns.isEmpty()) {
+            return true;
+        }
+        for (Pattern pattern : patterns) {
             if (pattern.matcher(condition).matches()) {
-                matchFound = DebeziumPostgresMetricsConnector.isIncludeMetricOption();
-                break; // Exit the loop once a match is found
+                return DebeziumPostgresMetricsConnector.isIncludeMetricOption();
             }
         }
-
-        return matchFound;
+        return !DebeziumPostgresMetricsConnector.isIncludeMetricOption();
     }
 }

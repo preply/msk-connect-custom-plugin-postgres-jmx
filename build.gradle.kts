@@ -34,6 +34,17 @@ dependencies {
     compileOnly(libs.jackson.databind)
     compileOnly(libs.jackson.annotations)
     compileOnly(libs.jackson.datatype.jsr310)
+
+    testImplementation(platform(libs.junit.bom))
+    testImplementation(libs.junit.jupiter)
+    testRuntimeOnly(libs.junit.platform.launcher)
+    // compileOnly deps are not on the test classpath by default
+    testImplementation(libs.kafka.connect.api)
+    testImplementation(libs.slf4j.api)
+}
+
+tasks.test {
+    useJUnitPlatform()
 }
 
 tasks.compileJava {

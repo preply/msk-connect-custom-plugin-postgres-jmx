@@ -13,6 +13,10 @@ public interface Configuration {
 
 	String CW_METRICS_EXCLUDE = "cloudwatch.metrics.exclude";
 
+	String CW_METRICS_INITIAL_DELAY_MS_KEY = "cloudwatch.metrics.initial.delay.ms";
+
+	String CW_METRICS_PERIOD_MS_KEY = "cloudwatch.metrics.period.ms";
+
 	String DEFAULT_CW_NAMESPACE = "MSK_Connect";
 
 	int DEFAULT_JMX_PORT = 1098;
