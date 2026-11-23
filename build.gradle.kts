@@ -1,4 +1,6 @@
 import java.util.zip.ZipFile
+import javax.inject.Inject
+import org.gradle.process.ExecOperations
 
 plugins {
     java
@@ -21,7 +23,6 @@ repositories {
 dependencies {
     implementation(libs.debezium.connector.postgres)
     implementation(libs.debezium.core)
-    implementation(libs.glue.converter)
     implementation(platform(libs.aws.bom))
     implementation(libs.aws.cloudwatch)
     implementation(libs.aws.secretsmanager)
@@ -58,13 +59,13 @@ tasks.jar {
 tasks.shadowJar {
     archiveClassifier = ""
     // Let duplicate service files reach the merge transformer instead of being dropped;
-    // all other duplicates (the Glue converter jar overlaps other deps) keep the default EXCLUDE.
+    // all other duplicates keep the default EXCLUDE.
     filesMatching("META-INF/services/**") {
         duplicatesStrategy = DuplicatesStrategy.INCLUDE
     }
     mergeServiceFiles()
-    // The Glue converter artifact is itself an uber-jar that embeds Kafka and slf4j classes;
-    // the Kafka Connect runtime provides these, so strip them by path as well.
+    // The Kafka Connect runtime provides these; also strip them by path in case a
+    // dependency embeds them (uber-jar).
     exclude(
         "org/apache/kafka/**",
         "org/slf4j/**",
@@ -134,4 +135,79 @@ val verifyPluginJar = tasks.register("verifyPluginJar") {
 
 tasks.check {
     dependsOn(verifyPluginJar)
+}
+
+// ---------------------------------------------------------------------------
+// End-to-end tests (Docker Compose): ./gradlew e2eTestKafka3 | e2eTestKafka4 | e2eTest
+// Not part of `check`; they need a local Docker daemon. See e2e/README.md.
+// ---------------------------------------------------------------------------
+
+val prepareE2ePlugin = tasks.register<Sync>("prepareE2ePlugin") {
+    group = "verification"
+    description = "Copies the plugin JAR into build/e2e-plugin for the e2e Kafka Connect worker."
+    from(tasks.shadowJar)
+    into(layout.buildDirectory.dir("e2e-plugin/msk-connect-debezium-postgres-jmx"))
+}
+
+/** Dumps the Connect worker logs and tears the compose project down (always, ignoring failures). */
+abstract class E2eDownTask : DefaultTask() {
+    @get:Inject
+    abstract val execOps: ExecOperations
+
+    @get:Input
+    abstract val composeProject: Property<String>
+
+    @get:Internal
+    abstract val composeDir: DirectoryProperty
+
+    @get:Input
+    abstract val env: MapProperty<String, String>
+
+    @TaskAction
+    fun down() {
+        listOf(
+            listOf("logs", "--no-color", "--tail=300", "connect"),
+            listOf("down", "-v")
+        ).forEach { args ->
+            execOps.exec {
+                workingDir = composeDir.get().asFile
+                environment(env.get())
+                commandLine(listOf("docker", "compose", "-p", composeProject.get()) + args)
+                isIgnoreExitValue = true
+            }
+        }
+    }
+}
+
+val e2eKafkaTasks = listOf(3, 4).map { major ->
+    val composeProject = "e2e-kafka$major"
+    val composeEnv = mapOf(
+        "KAFKA_VERSION" to providers.gradleProperty("e2e.kafka$major.version").get(),
+        "CONNECTOR_CLASS" to connectorClass
+    )
+    val down = tasks.register<E2eDownTask>("e2eDownKafka$major") {
+        group = "verification"
+        description = "Prints Connect logs and removes the $composeProject compose project."
+        this.composeProject.set(composeProject)
+        composeDir.set(layout.projectDirectory.dir("e2e"))
+        env.set(composeEnv)
+    }
+    tasks.register<Exec>("e2eTestKafka$major") {
+        group = "verification"
+        description = "Runs the Docker Compose e2e test against Kafka ${composeEnv["KAFKA_VERSION"]}."
+        dependsOn(prepareE2ePlugin)
+        workingDir = layout.projectDirectory.dir("e2e").asFile
+        environment(composeEnv)
+        commandLine(
+            "docker", "compose", "-p", composeProject,
+            "up", "--build", "--abort-on-container-exit", "--exit-code-from", "tester"
+        )
+        finalizedBy(down)
+    }
+}
+
+tasks.register("e2eTest") {
+    group = "verification"
+    description = "Runs the e2e tests against all supported Kafka versions."
+    dependsOn(e2eKafkaTasks)
 }
