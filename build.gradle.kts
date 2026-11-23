@@ -22,19 +22,15 @@ repositories {
 
 dependencies {
     implementation(libs.debezium.connector.postgres)
-    implementation(libs.debezium.core)
     implementation(platform(libs.aws.bom))
-    implementation(libs.aws.cloudwatch)
-    implementation(libs.aws.secretsmanager)
-    implementation(libs.aws.sts)
+    implementation(libs.aws.cloudwatch) {
+        // CloudWatchClient is the sync client (apache-client); the async Netty client is unused.
+        exclude(group = "software.amazon.awssdk", module = "netty-nio-client")
+    }
 
     // Provided by the Kafka Connect runtime
     compileOnly(libs.kafka.connect.api)
     compileOnly(libs.slf4j.api)
-    compileOnly(libs.jackson.core)
-    compileOnly(libs.jackson.databind)
-    compileOnly(libs.jackson.annotations)
-    compileOnly(libs.jackson.datatype.jsr310)
 
     testImplementation(platform(libs.junit.bom))
     testImplementation(libs.junit.jupiter)
@@ -64,15 +60,7 @@ tasks.shadowJar {
         duplicatesStrategy = DuplicatesStrategy.INCLUDE
     }
     mergeServiceFiles()
-    // The Kafka Connect runtime provides these; also strip them by path in case a
-    // dependency embeds them (uber-jar).
-    exclude(
-        "org/apache/kafka/**",
-        "org/slf4j/**",
-        "ch/qos/**",
-        "org/apache/logging/**",
-        "org/apache/log4j/**"
-    )
+    // The Kafka Connect runtime provides Kafka, logging and Jackson; keep them out of the plugin.
     dependencies {
         exclude(dependency("org.apache.kafka:.*:.*"))
         exclude(dependency("org.slf4j:.*:.*"))
@@ -80,6 +68,8 @@ tasks.shadowJar {
         exclude(dependency("org.apache.logging.log4j:.*:.*"))
         exclude(dependency("log4j:.*:.*"))
         exclude(dependency("com.fasterxml.jackson.*:.*:.*"))
+        // Annotation-only dependency of the PostgreSQL driver; the official Debezium archive omits it.
+        exclude(dependency("org.checkerframework:.*:.*"))
     }
 }
 
