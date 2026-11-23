@@ -1,0 +1,26 @@
+[versions]
+debezium = "3.0.8.Final"
+awssdk = "2.26.16"
+jackson = "2.17.2"
+glue-converter = "1.1.23"
+kafka = "3.9.1"
+slf4j = "1.7.36"
+shadow = "9.6.1"
+
+[libraries]
+debezium-connector-postgres = { module = "io.debezium:debezium-connector-postgres", version.ref = "debezium" }
+debezium-core = { module = "io.debezium:debezium-core", version.ref = "debezium" }
+glue-converter = { module = "software.amazon.glue:schema-registry-kafkaconnect-converter", version.ref = "glue-converter" }
+aws-bom = { module = "software.amazon.awssdk:bom", version.ref = "awssdk" }
+aws-cloudwatch = { module = "software.amazon.awssdk:cloudwatch" }
+aws-secretsmanager = { module = "software.amazon.awssdk:secretsmanager" }
+aws-sts = { module = "software.amazon.awssdk:sts" }
+jackson-core = { module = "com.fasterxml.jackson.core:jackson-core", version.ref = "jackson" }
+jackson-databind = { module = "com.fasterxml.jackson.core:jackson-databind", version.ref = "jackson" }
+jackson-annotations = { module = "com.fasterxml.jackson.core:jackson-annotations", version.ref = "jackson" }
+jackson-datatype-jsr310 = { module = "com.fasterxml.jackson.datatype:jackson-datatype-jsr310", version.ref = "jackson" }
+kafka-connect-api = { module = "org.apache.kafka:connect-api", version.ref = "kafka" }
+slf4j-api = { module = "org.slf4j:slf4j-api", version.ref = "slf4j" }
+
+[plugins]
+shadow = { id = "com.gradleup.shadow", version.ref = "shadow" }
