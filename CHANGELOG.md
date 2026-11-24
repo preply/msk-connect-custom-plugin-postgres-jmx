@@ -9,7 +9,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 - Build moved from Maven to Gradle (Kotlin DSL); the output is a single plugin JAR (about 14 MB, was about 60 MB with the Glue converter).
 - **Breaking:** package and connector class renamed from `com.preply.msk.debezium.postgres.connect` to `com.preply.kafka.connect.debezium.postgres.metrics`. Update `connector.class` in connector configurations.
-- Debezium upgraded from 3.0.8.Final to 3.7.1.Final. The minimum supported PostgreSQL version is now 14 (was 12). Tested on Kafka Connect 3.9.2 and 4.4.0.
+- Debezium upgraded from 3.0.8.Final to 3.7.1.Final. Debezium 3.7 itself supports PostgreSQL 14 to 18. Tested on Kafka Connect 3.9.2 and 4.4.0.
+- **Breaking:** the minimum supported PostgreSQL version is now 16 (was 12). Debezium 3.7 itself supports PostgreSQL 14 to 18, but this project only tests (end-to-end on `postgres:16.16`) and supports 16 and later. Users on PostgreSQL 14 or 15 are no longer covered or tested.
 - `cloudwatch.region` is documented as required.
 - The build now runs on JDK 25 (was 21); the plugin bytecode still targets Java 17.
 
