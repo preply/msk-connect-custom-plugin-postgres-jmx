@@ -71,9 +71,10 @@ checkstyle {
     isIgnoreFailures = false
 }
 
-// Checkstyle 13+ needs Java 21+ to run, while the code itself is compiled for Java 17.
+// Checkstyle 13+ needs Java 21+ to run, while the code itself is compiled for Java 17;
+// run it on the same JDK 25 as the Gradle daemon.
 tasks.withType<Checkstyle>().configureEach {
-    javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(21) }
+    javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(25) }
 }
 
 spotbugs {

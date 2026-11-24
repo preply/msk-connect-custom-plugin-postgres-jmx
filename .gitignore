@@ -30,3 +30,6 @@ build/
 plugin/
 
 .idea
+
+# Local agent scratch files
+.superpowers/

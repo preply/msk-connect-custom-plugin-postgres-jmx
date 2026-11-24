@@ -20,6 +20,10 @@ updates:
     directory: /e2e
     schedule:
       interval: weekly
+    ignore:
+      # The documented minimum PostgreSQL is 16 and the e2e runs on it; take 16.x patches only.
+      - dependency-name: "postgres"
+        versions: ["[17,)"]
   - package-ecosystem: pip
     directory: /e2e/tester
     schedule:
