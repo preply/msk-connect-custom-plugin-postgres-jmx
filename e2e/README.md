@@ -48,7 +48,7 @@ To run the stack by hand and keep it up after the tester exits:
 ./gradlew prepareE2ePlugin
 cd e2e
 KAFKA_VERSION=3.9.2 \
-CONNECTOR_CLASS=com.preply.msk.debezium.postgres.connect.DebeziumPostgresMetricsConnector \
+CONNECTOR_CLASS=com.preply.kafka.connect.debezium.postgres.metrics.DebeziumPostgresMetricsConnector \
   docker compose -p e2e-kafka3 up --build
 # ...when done:
 KAFKA_VERSION=3.9.2 CONNECTOR_CLASS=x docker compose -p e2e-kafka3 down -v

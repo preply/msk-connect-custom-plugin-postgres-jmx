@@ -5,7 +5,7 @@
 # No host ports are published so several projects (-p) can run in parallel.
 services:
   postgres:
-    image: postgres:17.12
+    image: postgres:16.16
     environment:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: postgres

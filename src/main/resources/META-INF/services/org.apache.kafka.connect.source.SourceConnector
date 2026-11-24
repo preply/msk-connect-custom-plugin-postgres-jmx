@@ -1,1 +1,1 @@
-com.preply.msk.debezium.postgres.connect.DebeziumPostgresMetricsConnector
+com.preply.kafka.connect.debezium.postgres.metrics.DebeziumPostgresMetricsConnector

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<FindBugsFilter>
+  <!--
+    DebeziumPostgresMetricsConnector.start(...) and loadMetricsConfiguration(...) store the parsed
+    connector configuration in static fields on purpose: JMXMetricsExporter and RegexPatternMatcher
+    read it through static getters, and the exporter is created by a scheduler outside the
+    connector instance. Removing the statics would redesign the connector's wiring, which is out of
+    scope for a style/lint-only change.
+  -->
+  <Match>
+    <Class name="com.preply.kafka.connect.debezium.postgres.metrics.DebeziumPostgresMetricsConnector"/>
+    <Bug pattern="ST_WRITE_TO_STATIC_FROM_INSTANCE_METHOD"/>
+  </Match>
+</FindBugsFilter>
