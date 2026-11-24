@@ -1,42 +1,47 @@
 package com.preply.kafka.connect.debezium.postgres.metrics;
 
-import java.util.*;
+import java.util.Collections;
+import java.util.HashSet;
+import java.util.Set;
 
-public class DebeziumMetricSet {
-    protected static Set<String> getStreamingMetrics(){
+public final class DebeziumMetricSet {
 
-        Set<String> metricsSet = new HashSet<String>();
-        metricsSet.add("MilliSecondsSinceLastEvent");
-        metricsSet.add("TotalNumberOfEventsSeen");
-        metricsSet.add("NumberOfEventsFiltered");
-        metricsSet.add("QueueTotalCapacity");
-        metricsSet.add("QueueRemainingCapacity");
-        metricsSet.add("MilliSecondsBehindSource");
-        metricsSet.add("NumberOfCommittedTransactions");
-        metricsSet.add("TotalNumberOfCreateEventsSeen");
-        metricsSet.add("TotalNumberOfUpdateEventsSeen");
-        metricsSet.add("TotalNumberOfDeleteEventsSeen");
-        metricsSet.add("MaxQueueSizeInBytes");
-        metricsSet.add("CurrentQueueSizeInBytes");
+  private DebeziumMetricSet() {}
 
-        return metricsSet;
-    }
+  protected static Set<String> getStreamingMetrics() {
 
-    protected static Set<String> getSnapshotMetrics(){
+    Set<String> metricsSet = new HashSet<>();
+    metricsSet.add("MilliSecondsSinceLastEvent");
+    metricsSet.add("TotalNumberOfEventsSeen");
+    metricsSet.add("NumberOfEventsFiltered");
+    metricsSet.add("QueueTotalCapacity");
+    metricsSet.add("QueueRemainingCapacity");
+    metricsSet.add("MilliSecondsBehindSource");
+    metricsSet.add("NumberOfCommittedTransactions");
+    metricsSet.add("TotalNumberOfCreateEventsSeen");
+    metricsSet.add("TotalNumberOfUpdateEventsSeen");
+    metricsSet.add("TotalNumberOfDeleteEventsSeen");
+    metricsSet.add("MaxQueueSizeInBytes");
+    metricsSet.add("CurrentQueueSizeInBytes");
 
-        Set<String> metricsSet = new HashSet<String>();
-        metricsSet.add("MilliSecondsSinceLastEvent");
-        metricsSet.add("TotalNumberOfEventsSeen");
-        metricsSet.add("NumberOfEventsFiltered");
-        metricsSet.add("QueueTotalCapacity");
-        metricsSet.add("QueueRemainingCapacity");
-        metricsSet.add("TotalTableCount");
-        metricsSet.add("RemainingTableCount");
-        metricsSet.add("SnapshotDurationInSeconds");
-        metricsSet.add("SnapshotPausedDurationInSeconds");
-        metricsSet.add("MaxQueueSizeInBytes");
-        metricsSet.add("CurrentQueueSizeInBytes");
+    return Collections.unmodifiableSet(metricsSet);
+  }
 
-        return metricsSet;
-    }
+  protected static Set<String> getSnapshotMetrics() {
+
+    Set<String> metricsSet = new HashSet<>();
+    metricsSet.add("MilliSecondsSinceLastEvent");
+    metricsSet.add("TotalNumberOfEventsSeen");
+    metricsSet.add("NumberOfEventsFiltered");
+    metricsSet.add("QueueTotalCapacity");
+    metricsSet.add("QueueRemainingCapacity");
+    metricsSet.add("TotalTableCount");
+    metricsSet.add("RemainingTableCount");
+    metricsSet.add("SnapshotDurationInSeconds");
+    metricsSet.add("SnapshotPausedDurationInSeconds");
+    metricsSet.add("MaxQueueSizeInBytes");
+    metricsSet.add("CurrentQueueSizeInBytes");
+
+    return Collections.unmodifiableSet(metricsSet);
+  }
 }
