@@ -12,17 +12,17 @@ This is basically a carbon copy of the [Debezium MySQL connector](https://github
 |-----------|---------|
 | Debezium PostgreSQL connector | 3.7.1.Final |
 | Kafka Connect (tested in e2e) | 3.9.2 and 4.4.0 (compiled against the 4.4.0 API) |
-| PostgreSQL | 14 to 18 supported by Debezium 3.7 (e2e runs 18.7) |
+| PostgreSQL | 16 or later (e2e runs 16.16) |
 | AWS SDK for Java v2 | 2.59.7 |
 
-Debezium 3.7 raised the minimum PostgreSQL version from 12 to 14. See [the Debezium releases page](https://debezium.io/releases/) for more information.
+Debezium 3.7 itself supports PostgreSQL 14 to 18, but this project only tests and supports PostgreSQL 16 and later. PostgreSQL 14 and 15 may still work with Debezium, but are not tested here. See [the Debezium releases page](https://debezium.io/releases/) for more information.
 
 ## Breaking Changes in 1.0.0
 
 - The connector class moved to a new package. Replace `com.preply.msk.debezium.postgres.connect.DebeziumPostgresMetricsConnector` with `com.preply.kafka.connect.debezium.postgres.metrics.DebeziumPostgresMetricsConnector` in your connector configuration.
 - The AWS Glue Schema Registry converter (`AWSKafkaAvroConverter`) is no longer bundled.
 - The Confluent Secrets Provider for AWS is no longer bundled (see [Externalizing Secrets](#externalizing-secrets-with-aws-secrets-manager)).
-- Debezium was upgraded from 3.0.8.Final to 3.7.1.Final, which requires PostgreSQL 14 or later.
+- Debezium was upgraded from 3.0.8.Final to 3.7.1.Final, which supports PostgreSQL 14 to 18. This project's minimum supported PostgreSQL version is 16; versions 14 and 15 are no longer tested or supported here.
 - `cloudwatch.region` is required.
 
 See the [CHANGELOG](./CHANGELOG.md) for details.
@@ -79,7 +79,7 @@ When neither `cloudwatch.metrics.include` nor `cloudwatch.metrics.exclude` is sp
 
 ### Prerequisites
 
-- JDK 17 or later to start the Gradle wrapper. Gradle itself runs on JDK 21 (see `gradle/gradle-daemon-jvm.properties`): it uses an installed JDK 21 or downloads one automatically. The plugin is compiled for Java 17.
+- JDK 17 or later to start the Gradle wrapper. Gradle itself runs on JDK 25 (see `gradle/gradle-daemon-jvm.properties`): it uses an installed JDK 25 or downloads one automatically. The plugin is still compiled for Java 17 bytecode.
 - Docker (only for the end-to-end test)
 
 ### Build Steps

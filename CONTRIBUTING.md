@@ -4,7 +4,7 @@ Contributions are welcome. Please open an issue first for larger changes.
 
 ## Prerequisites
 
-- JDK 17 or later to start the Gradle wrapper. Gradle runs on JDK 21 (`gradle/gradle-daemon-jvm.properties`; google-java-format and Checkstyle need it) and compiles with JDK 17 for Java 17 bytecode. Gradle uses installed JDKs or downloads the missing ones through the foojay toolchain resolver.
+- JDK 17 or later to start the Gradle wrapper. Gradle runs on JDK 25 (`gradle/gradle-daemon-jvm.properties`; the linters run on it) and compiles with JDK 17 for Java 17 bytecode, so the plugin still runs on a Java 17 worker. Gradle uses installed JDKs or downloads the missing ones through the foojay toolchain resolver.
 - Docker with Compose v2, for the end-to-end test.
 
 ## Workflow
