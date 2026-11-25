@@ -12,6 +12,7 @@
 
 # Package Files #
 *.jar
+!gradle/wrapper/gradle-wrapper.jar
 *.war
 *.nar
 *.ear
@@ -24,6 +25,11 @@ hs_err_pid*
 replay_pid*
 
 # Build artifacts
-custom_module/target/
+build/
+.gradle/
+plugin/
 
 .idea
+
+# Local agent scratch files
+.superpowers/
