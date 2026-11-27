@@ -1,6 +1,6 @@
 [versions]
 debezium = "3.7.1.Final"
-awssdk = "2.59.7"
+awssdk = "2.59.8"
 kafka = "4.4.0"
 slf4j = "2.0.20"
 shadow = "9.6.1"
