@@ -10,7 +10,7 @@ google-java-format = "2.0.0"
 ktlint = "1.8.0"
 checkstyle = "14.4.0"
 spotbugs-tool = "4.10.5"
-spotbugs-plugin = "6.5.13"
+spotbugs-plugin = "6.5.15"
 
 [libraries]
 debezium-connector-postgres = { module = "io.debezium:debezium-connector-postgres", version.ref = "debezium" }
