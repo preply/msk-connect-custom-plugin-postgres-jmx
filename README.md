@@ -4,7 +4,7 @@
 
 This project provides a custom Debezium PostgreSQL connector plugin for Amazon MSK Connect that exports JMX metrics to Amazon CloudWatch. It extends the standard Debezium PostgreSQL connector with the ability to monitor connector performance and health through JMX metrics.
 
-This is basically a carbon copy of the [Debezium MySQL connector](https://github.com/aws-samples/msk-connect-custom-plugin-jmx/tree/2.7) from AWS, but adapted to work with PostgreSQL.
+This project is inspired by the [Debezium MySQL connector](https://github.com/aws-samples/msk-connect-custom-plugin-jmx/tree/2.7) from AWS, but it is adapted to work with PostgreSQL.
 
 ## Supported Versions
 
@@ -37,7 +37,7 @@ While MSK Connect provides a range of built-in connectors for popular data sourc
 
 ## Solution Architecture
 
-The custom connector monitors PostgreSQL databases and captures row-level changes by reading the PostgreSQL WAL logs, streaming them as change events to Kafka topics in Amazon MSK. The connector also exports JMX metrics to Amazon CloudWatch for monitoring. 
+The custom connector monitors PostgreSQL databases and captures row-level changes by reading the PostgreSQL WAL logs, streaming them as change events to Kafka topics in Amazon MSK. The connector also exports JMX metrics to Amazon CloudWatch for monitoring.
 ![Custom Plugin Architecture](./docs/assets/custom-plugin-diagram.png)
 
 The Debezium PostgreSQL connector [provides two types of metrics](https://debezium.io/documentation/reference/3.7/connectors/postgresql.html#postgresql-monitoring):
