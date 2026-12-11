@@ -40,7 +40,7 @@ services:
       retries: 30
 
   ministack:
-    image: ministackorg/ministack:1.5.46
+    image: ministackorg/ministack:1.6.0
     expose:
       - "4566"
 
