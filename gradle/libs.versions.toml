@@ -1,6 +1,7 @@
 [versions]
 debezium = "3.7.1.Final"
 awssdk = "2.60.0"
+csid-secrets-provider = "1.4.8"
 kafka = "4.4.0"
 slf4j = "2.0.20"
 shadow = "9.6.1"
@@ -16,6 +17,7 @@ spotbugs-plugin = "6.5.15"
 debezium-connector-postgres = { module = "io.debezium:debezium-connector-postgres", version.ref = "debezium" }
 aws-bom = { module = "software.amazon.awssdk:bom", version.ref = "awssdk" }
 aws-cloudwatch = { module = "software.amazon.awssdk:cloudwatch" }
+csid-secrets-provider-aws = { module = "io.confluent.csid:csid-secrets-provider-aws", version.ref = "csid-secrets-provider" }
 kafka-connect-api = { module = "org.apache.kafka:connect-api", version.ref = "kafka" }
 slf4j-api = { module = "org.slf4j:slf4j-api", version.ref = "slf4j" }
 junit-bom = { module = "org.junit:junit-bom", version.ref = "junit" }

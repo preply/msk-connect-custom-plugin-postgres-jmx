@@ -4,6 +4,10 @@ Runs the plugin in a real Kafka Connect worker and checks the whole path:
 Postgres → Debezium (this plugin) → Kafka, plus JMX metrics → CloudWatch
 (emulated by [MiniStack](https://github.com/ministackorg/ministack)).
 
+The worker loads the plugin ZIP, as MSK Connect does, and resolves the
+connector's database credentials from Secrets Manager (also MiniStack) through
+the ZIP's config provider, with the worker settings from the main README.
+
 ## Running
 
 Requires Docker with Compose v2.
@@ -16,7 +20,7 @@ Requires Docker with Compose v2.
 
 Use `./gradlew e2eTest --continue` to run both versions even if the first one fails.
 
-The tasks are not part of `check`. Each one builds the plugin JAR, copies it to
+The tasks are not part of `check`. Each one builds the plugin ZIP, unpacks it into
 `build/e2e-plugin/`, and runs `docker compose -p e2e-kafka<N> up --build` in this
 directory. The `tester` container's exit code decides the result. On success it
 prints `E2E PASSED (kafka <version>)`. On failure it prints `E2E FAILED: <reason>`.

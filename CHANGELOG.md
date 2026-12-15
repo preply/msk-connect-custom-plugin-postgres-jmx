@@ -3,7 +3,18 @@
 All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
-## [1.0.0] - Unreleased
+## [Unreleased]
+
+### Added
+
+- A custom plugin ZIP (`./gradlew pluginZip`, attached to releases): the plugin JAR plus the Confluent Secrets Provider for AWS 1.4.8, for connectors that use `${secretsmanager:...}`. It adds only the jars the plugin JAR lacks, with the same AWS SDK versions, and no runtime-provided libraries or second AWS SDK HTTP client. `verifyPluginZip` (part of `check`) enforces this.
+- `scripts/upload-plugin.sh` uploads a release's ZIP (or a local one) to S3. It checks the SHA-256, never overwrites an existing object, and verifies the upload.
+
+### Changed
+
+- The end-to-end test loads the plugin ZIP and reads the connector's database credentials from Secrets Manager (MiniStack).
+
+## [1.0.0] - 2026-12-09
 
 ### Changed
 
