@@ -11,7 +11,7 @@ This project is inspired by the [Debezium MySQL connector](https://github.com/aw
 | Component | Version |
 |-----------|---------|
 | Debezium PostgreSQL connector | 3.7.1.Final |
-| Kafka Connect (tested in e2e) | 3.9.2 and 4.4.0 (compiled against the 4.4.0 API) |
+| Kafka Connect (tested in e2e) | 3.7.2, as MSK Connect 3.7.x, and 4.2.0 (compiled against the 4.4.0 API) |
 | PostgreSQL | 16 or later (e2e runs 16.16) |
 | AWS SDK for Java v2 | 2.60.0 |
 | Confluent Secrets Provider for AWS (plugin ZIP only) | 1.4.8 |
