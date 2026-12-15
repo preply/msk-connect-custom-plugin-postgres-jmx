@@ -20,6 +20,20 @@ Requires Docker with Compose v2.
 
 Use `./gradlew e2eTest --continue` to run both versions even if the first one fails.
 
+On Apple M4 and later Macs, the JDK in `apache/kafka:3.7.2` (Temurin 21.0.5) crashes at
+startup with `SIGILL`; CI (amd64) isn't affected. To run it locally, add an
+`e2e/docker-compose.override.yml` (Compose reads it next to `docker-compose.yml`) and don't commit it:
+
+```yaml
+services:
+  kafka:
+    environment:
+      JAVA_TOOL_OPTIONS: -XX:UseSVE=0
+  connect:
+    environment:
+      JAVA_TOOL_OPTIONS: -XX:UseSVE=0
+```
+
 The tasks are not part of `check`. Each one builds the plugin ZIP, unpacks it into
 `build/e2e-plugin/`, and runs `docker compose -p e2e-kafka<N> up --build` in this
 directory. The `tester` container's exit code decides the result. On success it
@@ -51,9 +65,9 @@ To run the stack by hand and keep it up after the tester exits:
 ```bash
 ./gradlew prepareE2ePlugin
 cd e2e
-KAFKA_VERSION=3.9.2 \
+KAFKA_VERSION=3.7.2 \
 CONNECTOR_CLASS=com.preply.kafka.connect.debezium.postgres.metrics.DebeziumPostgresMetricsConnector \
   docker compose -p e2e-kafka3 up --build
 # ...when done:
-KAFKA_VERSION=3.9.2 CONNECTOR_CLASS=x docker compose -p e2e-kafka3 down -v
+KAFKA_VERSION=3.7.2 CONNECTOR_CLASS=x docker compose -p e2e-kafka3 down -v
 ```

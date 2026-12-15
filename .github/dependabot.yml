@@ -5,7 +5,8 @@ updates:
     schedule:
       interval: weekly
     ignore:
-      # MSK Connect offers Kafka Connect 3.9 and 4.4; compile and test against 4.4.x only.
+      # Compile against the Kafka 4.4 API, taking 4.4.x patches only. The e2e runs the plugin on
+      # Kafka Connect 3.7.2 and 4.2.0 (e2e.kafka*.version in gradle.properties).
       - dependency-name: "org.apache.kafka:*"
         versions: ["[4.5,)"]
   - package-ecosystem: github-actions

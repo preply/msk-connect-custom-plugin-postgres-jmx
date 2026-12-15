@@ -5,6 +5,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Changed
+
+- The end-to-end test runs on Kafka Connect 3.7.2 and 4.2.0 (was 3.9.2 and 4.4.0): 3.7.2 as MSK Connect 3.7.x, and 4.2.0 as Preply's staging Kafka Connect (Strimzi). The plugin ZIP takes Jackson from the runtime, 2.16.2 and 2.19.2 there.
+
+## [1.1.0] - 2026-12-15
+
 ### Added
 
 - A custom plugin ZIP (`./gradlew pluginZip`, attached to releases): the plugin JAR plus the Confluent Secrets Provider for AWS 1.4.8, for connectors that use `${secretsmanager:...}`. It adds only the jars the plugin JAR lacks, with the same AWS SDK versions, and no runtime-provided libraries or second AWS SDK HTTP client. `verifyPluginZip` (part of `check`) enforces this.
