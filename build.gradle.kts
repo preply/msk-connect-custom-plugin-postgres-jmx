@@ -2,6 +2,7 @@ import com.github.jengelman.gradle.plugins.shadow.transformers.ApacheNoticeResou
 import com.github.jengelman.gradle.plugins.shadow.transformers.MergeLicenseResourceTransformer
 import org.gradle.process.ExecOperations
 import java.util.zip.ZipFile
+import java.util.zip.ZipInputStream
 import javax.inject.Inject
 
 plugins {
@@ -48,6 +49,40 @@ dependencies {
     // compileOnly deps are not on the test classpath by default
     testImplementation(libs.kafka.connect.api)
     testImplementation(libs.slf4j.api)
+}
+
+// The AWS Secrets Manager config provider for the custom plugin ZIP (./gradlew pluginZip); the plugin JAR
+// doesn't bundle it. It resolves together with the plugin's own dependencies, so the AWS SDK BOM gives its
+// SDK modules the same versions as the copies inside the JAR.
+val secretsProvider =
+    configurations.dependencyScope("secretsProvider") {
+        description = "The AWS Secrets Manager config provider added to the plugin ZIP."
+    }
+val secretsProviderClasspath =
+    configurations.resolvable("secretsProviderClasspath") {
+        extendsFrom(configurations.implementation.get(), configurations.runtimeOnly.get(), secretsProvider.get())
+        attributes {
+            attribute(Usage.USAGE_ATTRIBUTE, objects.named(Usage.JAVA_RUNTIME))
+            attribute(Category.CATEGORY_ATTRIBUTE, objects.named(Category.LIBRARY))
+            attribute(LibraryElements.LIBRARY_ELEMENTS_ATTRIBUTE, objects.named(LibraryElements.JAR))
+            attribute(Bundling.BUNDLING_ATTRIBUTE, objects.named(Bundling.EXTERNAL))
+            attribute(TargetJvmEnvironment.TARGET_JVM_ENVIRONMENT_ATTRIBUTE, objects.named(TargetJvmEnvironment.STANDARD_JVM))
+        }
+    }
+
+dependencies {
+    secretsProvider(libs.csid.secrets.provider.aws) {
+        // The SDK finds its HTTP client through ServiceLoader and fails ("Multiple HTTP implementations
+        // were found on the classpath") when there is more than one. The plugin JAR registers apache5-client.
+        exclude(group = "software.amazon.awssdk", module = "apache-client")
+        exclude(group = "software.amazon.awssdk", module = "netty-nio-client")
+        exclude(group = "software.amazon.awssdk", module = "url-connection-client")
+        exclude(group = "software.amazon.awssdk", module = "aws-crt-client")
+        // Provided by the Kafka Connect runtime, as for the plugin JAR.
+        exclude(group = "org.apache.kafka")
+        exclude(group = "org.slf4j")
+        exclude(group = "com.fasterxml.jackson.core")
+    }
 }
 
 spotless {
@@ -140,37 +175,40 @@ tasks.assemble {
     dependsOn(tasks.shadowJar)
 }
 
+// Entries the Kafka Connect runtime provides; neither the plugin JAR nor the ZIP may contain them.
+val runtimeProvidedPrefixes =
+    listOf(
+        // Provided by the Kafka Connect runtime
+        "org/apache/kafka/",
+        "org/slf4j/",
+        "ch/qos/",
+        "org/apache/logging/",
+        "org/apache/log4j/",
+        "com/fasterxml/jackson/",
+        // Transitive deps of kafka-clients/connect-api (zstd-jni and its native
+        // libs, lz4, snappy, jakarta.ws.rs); also provided by the runtime
+        "com/github/luben/",
+        "net/jpountz/",
+        "org/xerial/snappy/",
+        "jakarta/ws/rs/",
+        "linux/",
+        "win/",
+        "darwin/",
+        "freebsd/",
+        "aix/",
+    )
+
 val verifyPluginJar =
     tasks.register("verifyPluginJar") {
         group = "verification"
         description = "Checks the plugin JAR contents (no runtime-provided libs, required classes present)."
         val jarFile = tasks.shadowJar.flatMap { it.archiveFile }
         val connectorFqcn = connectorClass
+        val forbiddenPrefixes = runtimeProvidedPrefixes
         dependsOn(tasks.shadowJar)
         inputs.file(jarFile)
 
         doLast {
-            val forbiddenPrefixes =
-                listOf(
-                    // Provided by the Kafka Connect runtime
-                    "org/apache/kafka/",
-                    "org/slf4j/",
-                    "ch/qos/",
-                    "org/apache/logging/",
-                    "org/apache/log4j/",
-                    "com/fasterxml/jackson/",
-                    // Transitive deps of kafka-clients/connect-api (zstd-jni and its native
-                    // libs, lz4, snappy, jakarta.ws.rs); also provided by the runtime
-                    "com/github/luben/",
-                    "net/jpountz/",
-                    "org/xerial/snappy/",
-                    "jakarta/ws/rs/",
-                    "linux/",
-                    "win/",
-                    "darwin/",
-                    "freebsd/",
-                    "aix/",
-                )
             val required =
                 listOf(
                     connectorFqcn.replace('.', '/') + ".class",
@@ -221,6 +259,108 @@ tasks.check {
 }
 
 // ---------------------------------------------------------------------------
+// Custom plugin ZIP: ./gradlew pluginZip -> build/distributions/<name>-<version>.zip
+// The plugin JAR plus the AWS Secrets Manager config provider jars it doesn't already contain.
+// ---------------------------------------------------------------------------
+
+/** group:module of a resolved artifact, or null for a non-module (project or file) artifact. */
+fun moduleKey(artifact: ResolvedArtifactResult): String? =
+    (artifact.id.componentIdentifier as? ModuleComponentIdentifier)?.let { "${it.group}:${it.module}" }
+
+val pluginZip =
+    tasks.register<Zip>("pluginZip") {
+        group = "build"
+        description = "Builds the custom plugin ZIP: the plugin JAR and the AWS Secrets Manager config provider."
+        val providerJars =
+            secretsProviderClasspath.get().incoming.artifacts.resolvedArtifacts.zip(
+                configurations.runtimeClasspath
+                    .get()
+                    .incoming.artifacts.resolvedArtifacts,
+            ) { all, plugin ->
+                // Libraries on the plugin's runtime classpath are in the JAR, or provided by the runtime.
+                val inPlugin = plugin.mapNotNull(::moduleKey).toSet()
+                all.filter { moduleKey(it) !in inPlugin }.map { it.file }
+            }
+        into("lib") {
+            from(tasks.shadowJar)
+            from(providerJars)
+        }
+        isPreserveFileTimestamps = false
+        isReproducibleFileOrder = true
+    }
+
+val verifyPluginZip =
+    tasks.register("verifyPluginZip") {
+        group = "verification"
+        description = "Checks the plugin ZIP: aligned versions, one AWS SDK HTTP client, no runtime-provided libs."
+        val zipFile = pluginZip.flatMap { it.archiveFile }
+        val jarName = tasks.shadowJar.flatMap { it.archiveFileName }
+        val forbiddenPrefixes = runtimeProvidedPrefixes
+        val versions = { c: Configuration ->
+            c.incoming.artifacts.resolvedArtifacts.map { arts ->
+                arts
+                    .mapNotNull { it.id.componentIdentifier as? ModuleComponentIdentifier }
+                    .associate { "${it.group}:${it.module}" to it.version }
+            }
+        }
+        val zipVersions = versions(secretsProviderClasspath.get())
+        val pluginVersions = versions(configurations.runtimeClasspath.get())
+        dependsOn(pluginZip)
+        inputs.file(zipFile)
+
+        doLast {
+            val problems = mutableListOf<String>()
+            // A library shared with the plugin isn't added to the ZIP, so the provider gets the JAR's copy.
+            val plugin = pluginVersions.get()
+            zipVersions.get().forEach { (module, version) ->
+                val inJar = plugin[module]
+                if (inJar != null && inJar != version) {
+                    problems += "$module: the provider resolves $version, but the plugin uses $inJar"
+                }
+            }
+            val httpServices =
+                listOf(
+                    "META-INF/services/software.amazon.awssdk.http.SdkHttpService",
+                    "META-INF/services/software.amazon.awssdk.http.async.SdkAsyncHttpService",
+                )
+            val providerClass = "io/confluent/csid/config/provider/aws/SecretsManagerConfigProvider.class"
+            var providerFound = false
+            ZipFile(zipFile.get().asFile).use { zip ->
+                val jars =
+                    zip
+                        .entries()
+                        .asSequence()
+                        .filter { it.name.endsWith(".jar") }
+                        .toList()
+                if (jars.none { it.name == "lib/${jarName.get()}" }) problems += "Missing lib/${jarName.get()}"
+                jars.filter { it.name != "lib/${jarName.get()}" }.forEach { jar ->
+                    ZipInputStream(zip.getInputStream(jar)).use { inner ->
+                        generateSequence { inner.nextEntry }.map { it.name }.forEach { n ->
+                            if (forbiddenPrefixes.any { n.startsWith(it) }) {
+                                problems += "${jar.name} contains $n (provided by the Kafka Connect runtime)"
+                            }
+                            if (n in httpServices) problems += "${jar.name} registers another AWS SDK HTTP client ($n)"
+                            if (n == providerClass) providerFound = true
+                        }
+                    }
+                }
+            }
+            if (!providerFound) problems += "Missing $providerClass"
+            if (problems.isNotEmpty()) {
+                throw GradleException("Plugin ZIP verification failed:\n" + problems.distinct().joinToString("\n"))
+            }
+        }
+    }
+
+tasks.assemble {
+    dependsOn(pluginZip)
+}
+
+tasks.check {
+    dependsOn(verifyPluginZip)
+}
+
+// ---------------------------------------------------------------------------
 // End-to-end tests (Docker Compose): ./gradlew e2eTestKafka3 | e2eTestKafka4 | e2eTest
 // Not part of `check`; they need a local Docker daemon. See e2e/README.md.
 // ---------------------------------------------------------------------------
@@ -228,8 +368,8 @@ tasks.check {
 val prepareE2ePlugin =
     tasks.register<Sync>("prepareE2ePlugin") {
         group = "verification"
-        description = "Copies the plugin JAR into build/e2e-plugin for the e2e Kafka Connect worker."
-        from(tasks.shadowJar)
+        description = "Unpacks the plugin ZIP into build/e2e-plugin for the e2e Kafka Connect worker."
+        from(zipTree(pluginZip.flatMap { it.archiveFile }))
         into(layout.buildDirectory.dir("e2e-plugin/msk-connect-debezium-postgres-jmx"))
     }
 

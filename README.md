@@ -13,7 +13,8 @@ This project is inspired by the [Debezium MySQL connector](https://github.com/aw
 | Debezium PostgreSQL connector | 3.7.1.Final |
 | Kafka Connect (tested in e2e) | 3.9.2 and 4.4.0 (compiled against the 4.4.0 API) |
 | PostgreSQL | 16 or later (e2e runs 16.16) |
-| AWS SDK for Java v2 | 2.59.7 |
+| AWS SDK for Java v2 | 2.60.0 |
+| Confluent Secrets Provider for AWS (plugin ZIP only) | 1.4.8 |
 
 Debezium 3.7 itself supports PostgreSQL 14 to 18, but this project only tests and supports PostgreSQL 16 and later. PostgreSQL 14 and 15 may still work with Debezium, but are not tested here. See [the Debezium releases page](https://debezium.io/releases/) for more information.
 
@@ -95,15 +96,23 @@ When neither `cloudwatch.metrics.include` nor `cloudwatch.metrics.exclude` is sp
    ./gradlew build
    ```
 
-3. The resulting JAR (`build/libs/msk-connect-debezium-postgres-jmx-<version>.jar`) can be used directly as a custom plugin in MSK Connect.
+3. The build makes two artifacts. Each can be used as a custom plugin in MSK Connect, and each release has both.
+   - `build/libs/msk-connect-debezium-postgres-jmx-<version>.jar`: the plugin alone.
+   - `build/distributions/msk-connect-debezium-postgres-jmx-<version>.zip` (`./gradlew pluginZip`): the plugin JAR plus the [Confluent Secrets Provider for AWS](https://confluentinc.github.io/csid-secrets-providers/guides/plugins/aws_secrets/), for connectors that read credentials with `${secretsmanager:...}` (see [Externalizing Secrets](#externalizing-secrets-with-aws-secrets-manager)).
+
+   The ZIP adds only the provider jars that the plugin JAR doesn't already contain. The AWS SDK BOM gives the provider the same SDK versions as the JAR. The ZIP has no Kafka, logging or Jackson libraries, which the Kafka Connect runtime provides, and no second AWS SDK HTTP client: the SDK fails with "Multiple HTTP implementations were found on the classpath" when it finds two. `verifyPluginZip`, part of `./gradlew check`, enforces all three.
 
 ## Local End-to-End Test
 
-`./gradlew e2eTest` starts Postgres, Kafka and Kafka Connect with the plugin in Docker Compose, and checks that change events reach Kafka and metrics reach an emulated CloudWatch. It requires Docker. See [e2e/README.md](./e2e/README.md).
+`./gradlew e2eTest` starts Postgres, Kafka and Kafka Connect with the plugin ZIP in Docker Compose. The connector reads its database credentials from an emulated Secrets Manager, and the test checks that change events reach Kafka and metrics reach an emulated CloudWatch. It requires Docker. See [e2e/README.md](./e2e/README.md).
 
 ## Deploying the Custom Plugin
 
-1. Upload the JAR file to an S3 bucket:
+1. Upload the plugin to an S3 bucket. For the ZIP, `scripts/upload-plugin.sh` takes a release tag (or a local ZIP), checks the release asset's SHA-256, never overwrites an existing object, and verifies the upload. It needs the AWS CLI and, for a tag, the GitHub CLI:
+   ```
+   AWS_PROFILE=<profile> scripts/upload-plugin.sh v<version> s3://your-bucket/
+   ```
+   For the JAR alone:
    ```
    aws s3 cp build/libs/msk-connect-debezium-postgres-jmx-<version>.jar s3://your-bucket/
    ```
@@ -167,7 +176,7 @@ You can also use IaC tools like Terraform or CloudFormation to automate the depl
 
 ### Externalizing Secrets with AWS Secrets Manager
 
-The plugin does not bundle a config provider. To use `${secretsmanager:...}` references as in the example above, add a config provider plugin to the custom plugin yourself (for example the [Confluent Secrets Provider for AWS](https://confluentinc.github.io/csid-secrets-providers/guides/plugins/aws_secrets/)), and add the necessary Worker Configuration:
+The plugin JAR does not bundle a config provider; the plugin ZIP does (the [Confluent Secrets Provider for AWS](https://confluentinc.github.io/csid-secrets-providers/guides/plugins/aws_secrets/)). To use `${secretsmanager:...}` references as in the example above, create the custom plugin from the ZIP, and add the necessary Worker Configuration:
 
    ```
    offset.storage.topic = debezium_worker_offsets

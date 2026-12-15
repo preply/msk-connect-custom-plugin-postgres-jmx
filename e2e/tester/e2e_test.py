@@ -1,8 +1,9 @@
 """End-to-end test for the Debezium Postgres connector with CloudWatch metrics.
 
 Phases:
-  1. wait for the plugin to be loaded by Kafka Connect
-  2. create the connector
+  1. wait for the plugin to be loaded by Kafka Connect, and store the database
+     credentials in Secrets Manager (MiniStack)
+  2. create the connector, with ${secretsmanager:...} references for the credentials
   3. wait for connector + task RUNNING
   4. insert rows into Postgres
   5. assert the change events reach Kafka
@@ -31,6 +32,10 @@ AWS_ENDPOINT_URL = os.environ["AWS_ENDPOINT_URL"]
 AWS_REGION = os.environ.get("AWS_REGION", "us-east-1")
 
 CONNECTOR_NAME = "e2e-postgres"
+# The connector reads its database credentials from this secret through the Secrets Manager config
+# provider in the plugin ZIP. An unresolved reference would reach Postgres as the literal password.
+DB_SECRET_NAME = "e2e/postgres"
+DB_CREDENTIALS = {"username": "postgres", "password": "postgres"}
 TOPIC_PREFIX = "e2e"
 TOPIC = f"{TOPIC_PREFIX}.public.customers"
 CW_NAMESPACE = "E2E_MSK_Connect"
@@ -44,8 +49,8 @@ CONNECTOR_CONFIG = {
     "tasks.max": "1",
     "database.hostname": "postgres",
     "database.port": "5432",
-    "database.user": "postgres",
-    "database.password": "postgres",
+    "database.user": f"${{secretsmanager:{DB_SECRET_NAME}:username}}",
+    "database.password": f"${{secretsmanager:{DB_SECRET_NAME}:password}}",
     "database.dbname": "inventory",
     "topic.prefix": TOPIC_PREFIX,
     "plugin.name": "pgoutput",
@@ -111,6 +116,16 @@ def plugin_loaded():
     resp = requests.get(f"{CONNECT_URL}/connector-plugins", timeout=10)
     resp.raise_for_status()
     return any(p.get("class") == CONNECTOR_CLASS for p in resp.json())
+
+
+def store_db_secret():
+    sm = boto3.client("secretsmanager", endpoint_url=AWS_ENDPOINT_URL, region_name=AWS_REGION)
+    secret = json.dumps(DB_CREDENTIALS)
+    try:
+        sm.create_secret(Name=DB_SECRET_NAME, SecretString=secret)
+    except sm.exceptions.ResourceExistsException:
+        sm.put_secret_value(SecretId=DB_SECRET_NAME, SecretString=secret)
+    return True
 
 
 def create_connector():
@@ -285,6 +300,8 @@ def main():
     log(f"phase 1: waiting for plugin {CONNECTOR_CLASS}")
     poll(plugin_loaded, 120, 2, f"connector plugin {CONNECTOR_CLASS} listed by GET /connector-plugins")
     log("plugin loaded")
+    poll(store_db_secret, 60, 2, f"storing the database credentials in Secrets Manager secret {DB_SECRET_NAME}")
+    log(f"database credentials stored in Secrets Manager secret {DB_SECRET_NAME}")
 
     log("phase 2: creating connector")
     create_connector()
