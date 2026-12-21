@@ -50,7 +50,11 @@ services:
     volumes:
       - ./connect/connect-distributed.properties:/opt/connect/connect-distributed.properties:ro
       - ../build/e2e-plugin:/opt/connect-plugins:ro
+      - ../build/e2e-worker-libs:/opt/worker-libs:ro
     environment:
+      # Like the MSK Connect worker, the worker's own classpath has an AWS SDK with the Apache HttpClient 4
+      # SDK HTTP client (./gradlew prepareE2eWorkerLibs). kafka-run-class.sh appends the Kafka libs to it.
+      CLASSPATH: /opt/worker-libs/*
       AWS_ACCESS_KEY_ID: test
       AWS_SECRET_ACCESS_KEY: test
       AWS_REGION: us-east-1

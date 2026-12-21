@@ -35,9 +35,14 @@ dependencies {
     }
     implementation(platform(libs.aws.bom))
     implementation(libs.aws.cloudwatch) {
-        // CloudWatchClient is the sync client (apache-client); the async Netty client is unused.
+        // CloudWatchClient is the sync client (apache5-client); the async Netty client is unused.
         exclude(group = "software.amazon.awssdk", module = "netty-nio-client")
     }
+    // The MSK Connect worker classpath has its own AWS SDK, whose apache-client registers
+    // software.amazon.awssdk.http.apache.ApacheSdkHttpService. Kafka Connect loads software.amazon.awssdk classes
+    // from the plugin first, so the plugin needs its own copy of that class: otherwise the SDK's ServiceLoader
+    // fails with "ApacheSdkHttpService not a subtype". The SDK still picks apache5-client, which it ranks first.
+    implementation(libs.aws.apache.client)
 
     // Provided by the Kafka Connect runtime
     compileOnly(libs.kafka.connect.api)
@@ -51,6 +56,15 @@ dependencies {
     testImplementation(libs.slf4j.api)
 }
 
+/** Attributes of a resolvable configuration that resolves to runtime jars, like runtimeClasspath. */
+fun AttributeContainer.javaRuntimeJars() {
+    attribute(Usage.USAGE_ATTRIBUTE, objects.named(Usage.JAVA_RUNTIME))
+    attribute(Category.CATEGORY_ATTRIBUTE, objects.named(Category.LIBRARY))
+    attribute(LibraryElements.LIBRARY_ELEMENTS_ATTRIBUTE, objects.named(LibraryElements.JAR))
+    attribute(Bundling.BUNDLING_ATTRIBUTE, objects.named(Bundling.EXTERNAL))
+    attribute(TargetJvmEnvironment.TARGET_JVM_ENVIRONMENT_ATTRIBUTE, objects.named(TargetJvmEnvironment.STANDARD_JVM))
+}
+
 // The AWS Secrets Manager config provider for the custom plugin ZIP (./gradlew pluginZip); the plugin JAR
 // doesn't bundle it. It resolves together with the plugin's own dependencies, so the AWS SDK BOM gives its
 // SDK modules the same versions as the copies inside the JAR.
@@ -61,20 +75,13 @@ val secretsProvider =
 val secretsProviderClasspath =
     configurations.resolvable("secretsProviderClasspath") {
         extendsFrom(configurations.implementation.get(), configurations.runtimeOnly.get(), secretsProvider.get())
-        attributes {
-            attribute(Usage.USAGE_ATTRIBUTE, objects.named(Usage.JAVA_RUNTIME))
-            attribute(Category.CATEGORY_ATTRIBUTE, objects.named(Category.LIBRARY))
-            attribute(LibraryElements.LIBRARY_ELEMENTS_ATTRIBUTE, objects.named(LibraryElements.JAR))
-            attribute(Bundling.BUNDLING_ATTRIBUTE, objects.named(Bundling.EXTERNAL))
-            attribute(TargetJvmEnvironment.TARGET_JVM_ENVIRONMENT_ATTRIBUTE, objects.named(TargetJvmEnvironment.STANDARD_JVM))
-        }
+        attributes { javaRuntimeJars() }
     }
 
 dependencies {
     secretsProvider(libs.csid.secrets.provider.aws) {
-        // The SDK finds its HTTP client through ServiceLoader and fails ("Multiple HTTP implementations
-        // were found on the classpath") when there is more than one. The plugin JAR registers apache5-client.
-        exclude(group = "software.amazon.awssdk", module = "apache-client")
+        // The plugin JAR has the SDK's sync HTTP clients (apache5-client and apache-client); keep the
+        // provider's other HTTP clients out of the ZIP.
         exclude(group = "software.amazon.awssdk", module = "netty-nio-client")
         exclude(group = "software.amazon.awssdk", module = "url-connection-client")
         exclude(group = "software.amazon.awssdk", module = "aws-crt-client")
@@ -215,8 +222,18 @@ val verifyPluginJar =
                     "io/debezium/connector/postgresql/PostgresConnector.class",
                     "org/postgresql/Driver.class",
                     "software/amazon/awssdk/services/cloudwatch/CloudWatchClient.class",
+                    "software/amazon/awssdk/http/apache/ApacheSdkHttpService.class",
                 )
-            val serviceEntry = "META-INF/services/org.apache.kafka.connect.source.SourceConnector"
+            // Service files and the providers each must list.
+            val requiredServices =
+                mapOf(
+                    "META-INF/services/org.apache.kafka.connect.source.SourceConnector" to listOf(connectorFqcn),
+                    "META-INF/services/software.amazon.awssdk.http.SdkHttpService" to
+                        listOf(
+                            "software.amazon.awssdk.http.apache5.Apache5SdkHttpService",
+                            "software.amazon.awssdk.http.apache.ApacheSdkHttpService",
+                        ),
+                )
             val problems = mutableListOf<String>()
 
             ZipFile(jarFile.get().asFile).use { zip ->
@@ -233,18 +250,18 @@ val verifyPluginJar =
                         (if (forbidden.size > 20) "\n  ... and ${forbidden.size - 20} more" else "")
                 }
                 required.filter { it !in names }.forEach { problems += "Missing required entry: $it" }
-                val service = zip.getEntry(serviceEntry)
-                if (service == null) {
-                    problems += "Missing $serviceEntry"
-                } else {
-                    val lines =
-                        zip
-                            .getInputStream(service)
-                            .bufferedReader()
-                            .readLines()
-                            .map { it.trim() }
-                    if (connectorFqcn !in lines) {
-                        problems += "$serviceEntry does not list $connectorFqcn"
+                requiredServices.forEach { (serviceEntry, providers) ->
+                    val service = zip.getEntry(serviceEntry)
+                    if (service == null) {
+                        problems += "Missing $serviceEntry"
+                    } else {
+                        val lines =
+                            zip
+                                .getInputStream(service)
+                                .bufferedReader()
+                                .readLines()
+                                .map { it.trim() }
+                        providers.filter { it !in lines }.forEach { problems += "$serviceEntry does not list $it" }
                     }
                 }
             }
@@ -292,7 +309,7 @@ val pluginZip =
 val verifyPluginZip =
     tasks.register("verifyPluginZip") {
         group = "verification"
-        description = "Checks the plugin ZIP: aligned versions, one AWS SDK HTTP client, no runtime-provided libs."
+        description = "Checks the plugin ZIP: aligned versions, no HTTP client outside the JAR, no runtime-provided libs."
         val zipFile = pluginZip.flatMap { it.archiveFile }
         val jarName = tasks.shadowJar.flatMap { it.archiveFileName }
         val forbiddenPrefixes = runtimeProvidedPrefixes
@@ -373,6 +390,36 @@ val prepareE2ePlugin =
         into(layout.buildDirectory.dir("e2e-plugin/msk-connect-debezium-postgres-jmx"))
     }
 
+// The MSK Connect worker has its own AWS SDK on its classpath, with the Apache HttpClient 4 SDK HTTP client
+// (apache-client), which registers software.amazon.awssdk.http.apache.ApacheSdkHttpService. The e2e worker gets
+// the same on its classpath (CLASSPATH in e2e/docker-compose.yml), so the e2e test catches a plugin that can't
+// load the worker's HTTP client registration.
+val e2eWorkerLibs =
+    configurations.dependencyScope("e2eWorkerLibs") {
+        description = "Libraries added to the e2e Kafka Connect worker classpath, as on MSK Connect."
+    }
+val e2eWorkerLibsClasspath =
+    configurations.resolvable("e2eWorkerLibsClasspath") {
+        extendsFrom(e2eWorkerLibs.get())
+        attributes { javaRuntimeJars() }
+    }
+
+dependencies {
+    e2eWorkerLibs(platform(libs.aws.bom))
+    e2eWorkerLibs(libs.aws.apache.client) {
+        // The Kafka image has its own logging libraries.
+        exclude(group = "org.slf4j")
+    }
+}
+
+val prepareE2eWorkerLibs =
+    tasks.register<Sync>("prepareE2eWorkerLibs") {
+        group = "verification"
+        description = "Copies the e2e worker classpath libraries into build/e2e-worker-libs."
+        from(e2eWorkerLibsClasspath)
+        into(layout.buildDirectory.dir("e2e-worker-libs"))
+    }
+
 /** Dumps the Connect worker logs and tears the compose project down (always, ignoring failures). */
 abstract class E2eDownTask : DefaultTask() {
     @get:Inject
@@ -422,7 +469,7 @@ val e2eKafkaTasks =
         tasks.register<Exec>("e2eTestKafka$major") {
             group = "verification"
             description = "Runs the Docker Compose e2e test against Kafka ${composeEnv["KAFKA_VERSION"]}."
-            dependsOn(prepareE2ePlugin)
+            dependsOn(prepareE2ePlugin, prepareE2eWorkerLibs)
             workingDir = layout.projectDirectory.dir("e2e").asFile
             environment(composeEnv)
             commandLine(
