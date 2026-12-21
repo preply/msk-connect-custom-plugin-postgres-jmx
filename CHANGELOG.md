@@ -5,6 +5,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Fixed
+
+- On MSK Connect, a worker that uses the plugin ZIP's Secrets Manager config provider no longer stops at startup with `ServiceConfigurationError: software.amazon.awssdk.http.SdkHttpService: software.amazon.awssdk.http.apache.ApacheSdkHttpService not a subtype`. The MSK Connect worker classpath has an AWS SDK `apache-client`; the plugin JAR now has its own copy, so Kafka Connect loads that class from the plugin. The SDK still uses `apache5-client`.
+
+### Changed
+
+- The end-to-end test adds an AWS SDK `apache-client` to the Kafka Connect worker's own classpath, as on MSK Connect.
+
+## [1.1.0] - 2026-12-15
+
 ### Added
 
 - A custom plugin ZIP (`./gradlew pluginZip`, attached to releases): the plugin JAR plus the Confluent Secrets Provider for AWS 1.4.8, for connectors that use `${secretsmanager:...}`. It adds only the jars the plugin JAR lacks, with the same AWS SDK versions, and no runtime-provided libraries or second AWS SDK HTTP client. `verifyPluginZip` (part of `check`) enforces this.

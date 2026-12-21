@@ -100,7 +100,9 @@ When neither `cloudwatch.metrics.include` nor `cloudwatch.metrics.exclude` is sp
    - `build/libs/msk-connect-debezium-postgres-jmx-<version>.jar`: the plugin alone.
    - `build/distributions/msk-connect-debezium-postgres-jmx-<version>.zip` (`./gradlew pluginZip`): the plugin JAR plus the [Confluent Secrets Provider for AWS](https://confluentinc.github.io/csid-secrets-providers/guides/plugins/aws_secrets/), for connectors that read credentials with `${secretsmanager:...}` (see [Externalizing Secrets](#externalizing-secrets-with-aws-secrets-manager)).
 
-   The ZIP adds only the provider jars that the plugin JAR doesn't already contain. The AWS SDK BOM gives the provider the same SDK versions as the JAR. The ZIP has no Kafka, logging or Jackson libraries, which the Kafka Connect runtime provides, and no second AWS SDK HTTP client: the SDK fails with "Multiple HTTP implementations were found on the classpath" when it finds two. `verifyPluginZip`, part of `./gradlew check`, enforces all three.
+   The ZIP adds only the provider jars that the plugin JAR doesn't already contain. The AWS SDK BOM gives the provider the same SDK versions as the JAR. The ZIP has no Kafka, logging or Jackson libraries, which the Kafka Connect runtime provides, and no AWS SDK HTTP client outside the plugin JAR. `verifyPluginZip`, part of `./gradlew check`, enforces all three.
+
+   The plugin JAR has two AWS SDK HTTP clients: `apache5-client`, which the SDK uses, and `apache-client`. The MSK Connect worker classpath has its own AWS SDK, and its `apache-client` registers `software.amazon.awssdk.http.apache.ApacheSdkHttpService`. Kafka Connect loads `software.amazon.awssdk` classes from the plugin first, so the plugin needs its own copy of that class. Without it, building an SDK client fails with `ServiceConfigurationError: ... ApacheSdkHttpService not a subtype`; with the ZIP's config provider, the worker stops at startup.
 
 ## Local End-to-End Test
 

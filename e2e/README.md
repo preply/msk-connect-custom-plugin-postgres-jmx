@@ -8,6 +8,12 @@ The worker loads the plugin ZIP, as MSK Connect does, and resolves the
 connector's database credentials from Secrets Manager (also MiniStack) through
 the ZIP's config provider, with the worker settings from the main README.
 
+Like the MSK Connect worker, the e2e worker has an AWS SDK HTTP client on its
+own classpath: `apache-client` and its dependencies, from
+`./gradlew prepareE2eWorkerLibs` (`build/e2e-worker-libs/`, added through
+`CLASSPATH`). A plugin that can't load that client's service registration fails
+the test at worker startup, as it would on MSK Connect.
+
 ## Running
 
 Requires Docker with Compose v2.
@@ -49,7 +55,7 @@ docker compose -p e2e-kafka3 exec kafka /opt/kafka/bin/kafka-console-consumer.sh
 To run the stack by hand and keep it up after the tester exits:
 
 ```bash
-./gradlew prepareE2ePlugin
+./gradlew prepareE2ePlugin prepareE2eWorkerLibs
 cd e2e
 KAFKA_VERSION=3.9.2 \
 CONNECTOR_CLASS=com.preply.kafka.connect.debezium.postgres.metrics.DebeziumPostgresMetricsConnector \
