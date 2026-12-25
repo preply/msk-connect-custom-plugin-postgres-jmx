@@ -1,5 +1,5 @@
 [versions]
-debezium = "3.7.1.Final"
+debezium = "3.8.0.Final"
 awssdk = "2.60.0"
 csid-secrets-provider = "1.4.8"
 kafka = "4.4.0"
